@@ -1,3 +1,4 @@
+balances.o: balances.cc modconst.h modef.h teilmod.h cspline.h wasim.h 
 modapuzr.o: modapuzr.cc modapuzr.h stringp.h modconst.h modef.h \
  wsstream.h teilmod.h cspline.h snow_canopy.h siltingup.h parser.h \
  surfrout.h dataassim.h wasim.h

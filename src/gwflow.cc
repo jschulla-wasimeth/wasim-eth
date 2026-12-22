@@ -1984,7 +1984,7 @@ void gwflowclass::pre_run(long me,long se,long tg,long mt,long jr, long actsubst
 }
 
 //#pragma optimize ("p",on)
-void gwflowclass::run(long me,long se,long tg,long mt,long jr, long actsubstep)
+void gwflowclass::run(long me,long se,long tg,long mt,long jr, long actsubstep, long maxsubsteps)
 {
 	double DT;
 
@@ -2710,6 +2710,32 @@ void gwflowclass::run(long me,long se,long tg,long mt,long jr, long actsubstep)
 		flushbuffer(glogfile,glogfilename,&glogbufcnt,glogbuffer);
 
 	}
+	// 20261128
+	// calling writegridtofile for adding sumgrids only. This must be done for each sub-step of the loop unsatzon_model - surface_routing - groundwater_flow after each sub 
+	// step in order to get the total flow values and average states of state grids
+
+	// only if this is not the last sub substep in the sub-model loop over surface routing, unsatzonmodellklasse and gw-flow, otherwise the handling is done in methode post_run
+	if (actsubstep < maxsubsteps)
+	{
+
+		writegridtofile(deltagwindex,0,true);
+		for (int lr = 1; lr <= layers; lr++)
+		{
+			// do not gather grids from other instances since there will be zeros in it only
+			writegridtofile(headindex[lr], 0, true);
+			writegridtofile(headoldindex[lr], 0, true);
+			//		writegridtofile(headoldoldindex[lr]);
+			//		writegridtofile(headolditerindex[lr]);
+			writegridtofile(flowxindex[lr], 0, true);
+			writegridtofile(flowyindex[lr], 0, true);
+			writegridtofile(balanceindex[lr], 0, true);
+			for (int z = 1; z <= tracer_count; z++)
+			{
+				writegridtofile(tracer_module[z].storindex_stack[lr], 0, true);
+			}
+		}
+	}
+
 }
 //#pragma optimize ("p",off)
 

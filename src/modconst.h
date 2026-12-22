@@ -116,6 +116,7 @@ des Textes gesucht werden muss, sondern die Aenderung in dieser Datei ueberall w
 #define _data_assimilation_			  "data_assimilation"
 #define _unsatzon_tuning_			  "unsatzon_tuning"
 #define _groundwater_tuning_		  "groundwater_tuning"
+#define _balances_					  "balances"
 /* Meteogroessen */
 
 #define _Globalstrahlung_             "global_radiation"
@@ -566,6 +567,9 @@ des Textes gesucht werden muss, sondern die Aenderung in dieser Datei ueberall w
 #define _clayfraction_					"clay_fraction" 
 #define _siltfraction_					"sand_fraction" 
 #define _sandfraction_					"silt_fraction" 
+
+// definitions for balances
+#define _total_runoff_                  "total_runoff"
 
 #endif // enclosing ifdef for modconst.h
 

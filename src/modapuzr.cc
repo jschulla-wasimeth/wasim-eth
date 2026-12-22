@@ -727,6 +727,16 @@ ModellApplication::ModellApplication(wasim::mystream *Stream, int argc, char *ar
 			v_mpiregioncnt, sendHalo, recvHalo, doSpinUp, routingmode, vHRU, reservoirs, lakeCellsPerMPIRank, substepcnt);
 		if (retvalue != 0) throw retvalue;
 
+		balances = new BalancesClass(retvalue, WSstream, LastResults, maxLastResults,
+			breite, laenge, bezugsmeridian, (char*)_balances_, steuerdateiname, iLogLevel, progaus,
+			minutes_to_interval_end, numsubb, listsubb,
+			gridinfo, zarray, zone, FirstLastCol, zonmax, zonmaxwert,
+			ncols, nrows, mpistartrow, mpiendrow, xll, yll, cellsize, nodata,
+			mine, ste, tge, mte, jre, timekorr, LUtable, SOILtable, MultiLayerLUTable,
+			WriteASCIIGrids, WriteDoubleGrids, WriteNetcdfGrids, DefaultInputDirectory, DefaultOutputDirectory,
+			v_mpiregioncnt, sendHalo, recvHalo, doSpinUp, routingmode, vHRU, substepcnt,false);
+		if (retvalue != 0) throw retvalue;
+
 		if (unsatzonmodell->do_it > 0)
 		{
 			(*WSstream) << "initializing re-infiltration in-order-processing..." << "[end-entry]";
@@ -1204,20 +1214,21 @@ int ModellApplication::run()
 			// - calculate statistics in the last sub time step only
 			// - manging other connections to other submodels e.g. riverflowtable from routing module
 			// - make sure the tracer module still works
+
 			unsatzonmodell->pre_run(minute, stunde,tag,monat,jahr,0);
 			surfaceroutingmodell->pre_run(minute, stunde,tag,monat,jahr,0);
 			verdunstungsmodell->pre_real_uzr(minute, stunde,tag,monat,jahr,0);
 			gwflow->pre_run(minute, stunde,tag,monat,jahr,0);
 			
-			int substepcnt=unsatzonmodell->getSubStepCnt();
+			int substepcnt = unsatzonmodell->getSubStepCnt();
 			for (int substep=1;substep<=substepcnt;substep++)
 			{
-				unsatzonmodell->run(minute, stunde,tag,monat,jahr,substep);
+				unsatzonmodell->run(minute, stunde,tag,monat,jahr,substep, substepcnt);
 				// surface routing is not yet MPI or OpenMP aware, so all grids used by Surface routing must be synchronized now or at least when starting surface routing
-				surfaceroutingmodell->run(minute, stunde,tag,monat,jahr,substep);
-				verdunstungsmodell->real_uzr(minute, stunde,tag,monat,jahr,substep);
+				surfaceroutingmodell->run(minute, stunde,tag,monat,jahr,substep, substepcnt);
+				verdunstungsmodell->real_uzr(minute, stunde,tag,monat,jahr,substep, substepcnt);
 				// gwflow is not yet MPI aware, so all grids used by GWflow must be syncronised now or at least when starting wflow module
-				gwflow->run(minute, stunde,tag,monat,jahr,substep);
+				gwflow->run(minute, stunde,tag,monat,jahr,substep, substepcnt);
 				specialoutput->run(minute, stunde,tag,monat,jahr,true,substep);
 			}
 //			(*WSstream) << "back in main loop"<< "[end-entry]";
@@ -1276,6 +1287,8 @@ int ModellApplication::run()
 				initial->CalcAndDoneGridStatistics(minute, stunde, tag, monat, jahr);
 			}
 			specialoutput->run(minute, stunde,tag,monat,jahr,false,0);
+
+			balances->run(minute, stunde, tag, monat, jahr);
 
 			if (!routingmode)
 			{
@@ -1452,7 +1465,9 @@ void ModellApplication::ClearMemory()
 			if (tracer_ini)          tracer_ini->SetInitialized(0);
 			if (specialoutput)       specialoutput->SetInitialized(0);
 			if (data_assimilation_model) data_assimilation_model->SetInitialized(0);
+			if (balances)			 balances->SetInitialized(0);
 			if (initial)             initial->SetInitialized(0);
+
 		}
 
 		for (int i=anzahlgroessen;i>=1;i--)
@@ -1504,6 +1519,7 @@ void ModellApplication::ClearMemory()
 		if (tracer_ini)           tracer_ini->ClearMemory();
 		if (specialoutput)        specialoutput->ClearMemory();
 		if (data_assimilation_model) data_assimilation_model->ClearMemory();
+		if (balances)			  balances->ClearMemory();
 		if (initial)              initial->ClearMemory(); 
 
 		if (gridinfo)           free(gridinfo);           gridinfo=NULL;
@@ -1537,22 +1553,23 @@ void ModellApplication::ClearMemory()
 		meteo=NULL;
 		anzahlgroessen=0;
 
-		if (tracer_ini)          delete tracer_ini;          tracer_ini          = NULL;
-		if (abflussmodell)       delete abflussmodell;       abflussmodell       = NULL;
-		if (gwflow)              delete gwflow;              gwflow              = NULL;
-		if (irrigationmodell)    delete irrigationmodell;    irrigationmodell    = NULL;
-		if (siltingupmodell)     delete siltingupmodell;     siltingupmodell     = NULL;
-		if (surfaceroutingmodell)delete surfaceroutingmodell; surfaceroutingmodell= NULL;
-		if (unsatzonmodell)      delete unsatzonmodell;      unsatzonmodell      = NULL;
-		if (interzeptionsmodell) delete interzeptionsmodell; interzeptionsmodell = NULL;
-		if (schneemodell)        delete schneemodell;        schneemodell        = NULL;
-		if (verdunstungsmodell)  delete verdunstungsmodell;  verdunstungsmodell  = NULL;
-		if (expokorrektur)       delete expokorrektur;       expokorrektur       = NULL;
-		if (superposition)       delete superposition;       superposition       = NULL;
-		if (precicorr)           delete precicorr;           precicorr           = NULL; 
-		if (specialoutput)       delete specialoutput;       specialoutput       = NULL;
-		if (data_assimilation_model) delete data_assimilation_model; data_assimilation_model = NULL;
-		if (initial)             delete initial;             initial             = NULL;
+		if (tracer_ini)               { delete tracer_ini;              tracer_ini              = NULL; }      
+		if (abflussmodell)            { delete abflussmodell;           abflussmodell           = NULL;	}
+		if (gwflow)                   { delete gwflow;                  gwflow                  = NULL;	}
+		if (irrigationmodell)         { delete irrigationmodell;        irrigationmodell        = NULL;	}
+		if (siltingupmodell)          { delete siltingupmodell;         siltingupmodell         = NULL;	}
+		if (surfaceroutingmodell)     { delete surfaceroutingmodell;    surfaceroutingmodell    = NULL;	}
+		if (unsatzonmodell)           { delete unsatzonmodell;          unsatzonmodell          = NULL;	}
+		if (interzeptionsmodell)      { delete interzeptionsmodell;     interzeptionsmodell     = NULL;	}
+		if (schneemodell)             { delete schneemodell;            schneemodell            = NULL;	}
+		if (verdunstungsmodell)       { delete verdunstungsmodell;      verdunstungsmodell      = NULL;	}
+		if (expokorrektur)            { delete expokorrektur;           expokorrektur           = NULL;	}
+		if (superposition)            { delete superposition;           superposition           = NULL;	}
+		if (precicorr)                { delete precicorr;               precicorr               = NULL; }
+		if (specialoutput)            { delete specialoutput;           specialoutput           = NULL;	}
+		if (data_assimilation_model)  { delete data_assimilation_model; data_assimilation_model = NULL;	}
+		if (balances)                 { delete balances;			    balances			    = NULL;	}
+		if (initial)                  { delete initial;                 initial                 = NULL; }
 		if (LastResults) free(LastResults); LastResults=NULL;
 
 		if (v_mpiregioncnt) delete[] v_mpiregioncnt;

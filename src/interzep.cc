@@ -1339,24 +1339,40 @@ void interzeptionsmodellklasse::run(long me,long se,long tg,long mt,long jr)
 							}
 						}
 
-						// redirect gridded data to time series output as well:
-						this->SCN_Load_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_LOAD[i][j], 1 - icevalue);
-						this->SCN_Age_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_AGE[i][j], 1 - icevalue);
-						this->SCN_Alb_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_Albedo[i][j], 1 - icevalue);
-						this->SCN_Sub_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_SUBL[i][j], 1 - icevalue);
-						this->SCN_Out_solid_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_Out_solid[i][j], 1 - icevalue);
-						this->SCN_Out_liq_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_Out_liquid[i][j], 1 - icevalue);
-						this->SCN_Temp_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_Temp[i][j], 1 - icevalue);
-						this->SCN_RH_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_RH[i][j], 1 - icevalue);
-						this->SCN_RAD_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_RAD[i][j], 1 - icevalue);
-						this->SCN_Wind_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_Wind[i][j], 1 - icevalue);
+						// add gridded data to time series output as well:
+						// 
+						// old
+						// this->SCN_Load_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_LOAD[i][j], 1 - icevalue);
+						// new
+						// this->SCN_Load_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_LOAD[i][j] * (1 - icevalue));
+						// 
+						// the difference is: the old method added only the value for the fraction of the unglacierized part of the cell (e.g. x*0.75, if the glacierized fraction was 0.25)
+						// but also increased n (the counter of cells) only by 0.75 (within function wertzufuegen), whereas this new version adds the same value (i.e x*0.75) as value but adds internally 
+						// 1 to the cell counter, since no weight is given. This can be done when the process is only modelled on the unglacierized fraction of a cell
+						// the alternative would be to add another wertzufuegen like this:
+						// 
+						// this->SCN_Load_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], 0, icevalue);
+						// 
+						// Both methods will result in a statistics that is valid for the total basin and not only for the unglacierized part. 
+						// The old method was only valid for the unglacierized part!
+
+						this->SCN_Load_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_LOAD[i][j] * (1 - icevalue));
+						this->SCN_Age_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_AGE[i][j] * (1 - icevalue));
+						this->SCN_Alb_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_Albedo[i][j] * (1 - icevalue));
+						this->SCN_Sub_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_SUBL[i][j] * (1 - icevalue));
+						this->SCN_Out_solid_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_Out_solid[i][j] * (1 - icevalue));
+						this->SCN_Out_liq_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_Out_liquid[i][j] * (1 - icevalue));
+						this->SCN_Temp_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_Temp[i][j] * (1 - icevalue));
+						this->SCN_RH_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_RH[i][j] * (1 - icevalue));
+						this->SCN_RAD_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_RAD[i][j] * (1 - icevalue));
+						this->SCN_Wind_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->SCN_Wind[i][j] * (1 - icevalue));
 						//ceb
 						if (CEB_model)
 						{
-							this->CEB_CANENBAL_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->CEB_CANENBAL[i][j], 1 - icevalue);
-							this->CEB_CANTEMP_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->CEB_CANTEMP[i][j], 1 - icevalue);
-							this->CEB_CANTEMP_OLD_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->CEB_CANTEMP_OLD[i][j], 1 - icevalue);
-							this->CEB_DUMMY_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->CEB_DUMMY[i][j], 1 - icevalue);
+							this->CEB_CANENBAL_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->CEB_CANENBAL[i][j] * (1 - icevalue));
+							this->CEB_CANTEMP_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->CEB_CANTEMP[i][j] * (1 - icevalue));
+							this->CEB_CANTEMP_OLD_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->CEB_CANTEMP_OLD[i][j] * (1 - icevalue));
+							this->CEB_DUMMY_stats->wertzufuegen(i, j, zarray[(int)zn[i][j]], this->CEB_DUMMY[i][j] * (1 - icevalue));
 						}
 					}
 
@@ -1774,8 +1790,8 @@ void interzeptionsmodellklasse::run(long me,long se,long tg,long mt,long jr)
 		EIstat[lay]->calc_and_done(jahr,monat,tag,stunde, minute);
 		SIstat[lay]->calc_and_done(jahr,monat,tag,stunde, minute);
 		Qstat[lay]->calc_and_done(jahr,monat,tag,stunde, minute);
-		writegridtofile(qindex[lay]);
-		writegridtofile(eiindex[lay]);
+		writegridtofile(qindex[lay], 1, false, ICE, false);
+		writegridtofile(eiindex[lay], 1, false, ICE, false);
 		writegridtofile(siindex[lay]);
 	}
 

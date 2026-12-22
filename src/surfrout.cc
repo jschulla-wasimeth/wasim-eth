@@ -3349,7 +3349,7 @@ void surfaceroutingclass::pre_run(long me,long se, long tg, long mt, long jr, lo
 	}
 }
 
-void surfaceroutingclass::run(long me,long se,long tg,long mt,long jr, long actsubstep)
+void surfaceroutingclass::run(long me,long se,long tg,long mt,long jr, long actsubstep, long maxsubsteps)
 {
 	if (do_it == 0) return;
 	
@@ -3954,6 +3954,16 @@ void surfaceroutingclass::run(long me,long se,long tg,long mt,long jr, long acts
 	}
 // statistics will be done in the post_run method in order to make the model ready for multiple loops within one regular time step
 // for unsatzonmodel, surface routing and gwflow (and etr)
+	// 20261128
+	// calling writegridtofile for adding sumgrids only. This must be done for each sub-step of the loop unsatzon_model - surface_routing - groundwater_flow after each sub 
+	// step in order to get the total flow values and average states of state grids
+
+	// only if this is not the last sub substep in the sub-model loop over surface routing, unsatzonmodellklasse and gw-flow, otherwise the handling is done in methode post_run
+	if (actsubstep < maxsubsteps)
+	{
+		writegridtofile(srfcvelindex,0,true);
+		writegridtofile(fluxindex,0,true);
+	}
 }
 
 void surfaceroutingclass::post_run(long me,long se,long tg,long mt,long jr, long actsubstep)

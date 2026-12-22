@@ -2267,11 +2267,11 @@ void verdunstungsmodellklasse::potentiell(long me,long se,long tg,long mt,long j
 	{
 		ETPstat[lay]->calc_and_done(jahr,monat,tag,stunde,minute);
 		EIPstat[lay]->calc_and_done(jahr,monat,tag,stunde,minute);
-		writegridtofile(etpindex[lay]);
-		writegridtofile(eipindex[lay]);
+		writegridtofile(etpindex[lay], 1, false, ICE, false);
+		writegridtofile(eipindex[lay], 1, false, ICE, false);
 	}
 	EVAPstat->calc_and_done(jahr,monat,tag,stunde, minute);
-	writegridtofile(evapindex);
+	writegridtofile(evapindex, 1, false, ICE, false);
 	RGEXstat->calc_and_done(jahr,monat,tag,stunde, minute);
     CLstat->calc_and_done(jahr,monat,tag,stunde, minute);
 
@@ -2415,6 +2415,7 @@ void verdunstungsmodellklasse::snow(long me,long se,long tg,long mt,long jr)
 								EVAP[i][j]=0;
 							}
 						}
+						EVRSstat->wertzufuegen(i, j, zarray[(int)zn[i][j]], EVRS[i][j],1.0-icevalue);
 					}
 
 					if (icevalue > 0.0) // the glacierized fraction of a cell can always evaporate with potential rate, the result must be stored in EVRSGL
@@ -2459,9 +2460,11 @@ void verdunstungsmodellklasse::snow(long me,long se,long tg,long mt,long jr)
 							SSNOWGL[i][j]-=etrs;
 							EVAPtemp=0;
 						}
+						EVRSstat->wertzufuegen(i, j, zarray[(int)zn[i][j]], 0.0, icevalue);
+						// there is no statistics file for EVRSGL
 					}
 				}
-				EVRSstat->wertzufuegen(i, j, zarray[(int)zn[i][j]], EVRS[i][j]);
+				// EVRSstat->wertzufuegen(i, j, zarray[(int)zn[i][j]], EVRS[i][j]); old until 2026-11-29; no distinction for icevalue. New in the if-branches above
 			}
 		}
 	}
@@ -2509,7 +2512,7 @@ void verdunstungsmodellklasse::snow(long me,long se,long tg,long mt,long jr)
 		}
 	}
 	EVRSstat->calc_and_done(jahr,monat,tag,stunde, minute);
-	writegridtofile(evrsindex);
+	writegridtofile(evrsindex, 1, false, ICE, false);
 }
 
 void verdunstungsmodellklasse::real(long me, long se,long tg,long mt,long jr)
@@ -2686,10 +2689,10 @@ Statistikdatei geschrieben -> function verdunstungsmodell::real_uzr() */
 	for (lay=0;lay<=iNumVegetationLayers;lay++)
 	{
 		ETRstat[lay]->calc_and_done(jahr,monat,tag,stunde, minute);
-		writegridtofile(etrindex[lay]);
+		writegridtofile(etrindex[lay], 1, false, ICE, false);
 	}
 	EVARstat->calc_and_done(jahr,monat,tag,stunde, minute);
-	writegridtofile(evarindex);
+	writegridtofile(evarindex, 1, false, ICE, false);
 }
 
 
@@ -2730,11 +2733,24 @@ void verdunstungsmodellklasse::pre_real_uzr(long me, long se,long tg,long mt,lon
 
 /* hier wird nur noch die bereits in unsatzonmodell berechnete reale Verdunstung in die
 Statistikdatei geschrieben */
-void verdunstungsmodellklasse::real_uzr(long me, long se,long tg,long mt,long jr, long actsubstep)
+void verdunstungsmodellklasse::real_uzr(long me, long se,long tg,long mt,long jr, long actsubstep,long maxsubsteps)
 {
 	int i,j;
 	if (do_it == 0) return;
 	// accumulation is done for all substeps only once since the etp/etr/avar values are accumulated already and set to 0 in etpetr::potentiell only
+	// 20261128
+	// calling writegridtofile for adding sumgrids only. This must be done for each sub-step of the loop unsatzon_model - surface_routing - groundwater_flow after each sub 
+	// step in order to get the total flow values and average states of state grids
+
+	// only if this is not the last sub substep in the sub-model loop over surface routing, unsatzonmodellklasse and gw-flow, otherwise the handling is done in methode post_run
+	if (actsubstep < maxsubsteps)
+	{
+		for (int lay = 0; lay <= iNumVegetationLayers; lay++)
+		{
+			writegridtofile(etrindex[lay],0,true); // no gathering, no writing even if the last time step has been reached already
+		}
+		writegridtofile(evarindex,0,true);
+	}
 }
 
 void verdunstungsmodellklasse::post_real_uzr(long me, long se,long tg,long mt,long jr, long actsubstep)
@@ -2818,10 +2834,10 @@ void verdunstungsmodellklasse::post_real_uzr(long me, long se,long tg,long mt,lo
 	for (int lay=0;lay<=iNumVegetationLayers;lay++)
 	{
 		ETRstat[lay]->calc_and_done(jahr,monat,tag,stunde, minute);
-		writegridtofile(etrindex[lay]);
+		writegridtofile(etrindex[lay], 1, false, ICE, false);
 	}
 	EVARstat->calc_and_done(jahr,monat,tag,stunde, minute);
-	writegridtofile(evarindex);
+	writegridtofile(evarindex, 1, false, ICE, false);
 }
 
 /* 3.3.97: neu anstelle des Destructors wird der Speicher extra freigegeben.

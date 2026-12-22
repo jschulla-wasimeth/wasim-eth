@@ -206,7 +206,7 @@ public:
 	virtual void   fzt_grid_auswerten();
 	
 	virtual void   pre_run(long me,long se,long tg,long mt,long jr, long actsubstep);
-	virtual void   run(long me, long se,long tg,long mt,long jr, long actsubstep);
+	virtual void   run(long me, long se,long tg,long mt,long jr, long actsubstep, long maxsubsteps);
 	virtual void   post_run(long me, long se,long tg,long mt,long jr, long actsubstep);
 
 	virtual void   ClearMemory(bool appendmode);

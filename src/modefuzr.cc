@@ -4417,8 +4417,36 @@ void modelobject::printsummengridfile(char *dateiname, double **grid, bool bText
 	SetSignalAbfangfunktion();
 }
 
+void modelobject::applyGlacierWeights(double **zn,double** grid, double** weightmask, bool inside, int gather,int idx)
+{
+	if ((!grid) || (!weightmask)) return;
+	for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
+	{
+		for (int j = FirstLastCol[i].First; j <= FirstLastCol[i].Last; j++)
+		{
+			if ((zn[i][j] > nodata) && ((MPIREG[i][j] == mpi_rank) || (gather == 0)) && grid[i][j] > nodata && weightmask[i][j] > nodata)
+			{
+				if (inside)
+				{
+					grid[i][j] *= weightmask[i][j];
+				}
+				else
+				{
+					grid[i][j] *= (1.0-weightmask[i][j]);
 
-void modelobject::writegridtofile(int idx, int gather, bool doNotPrintAverageYet)
+				}
+			}
+		}
+	}
+}
+
+void modelobject::writegridtofile(int idx, int gather, bool doNotPrintAverageYet, double** weightmask, bool inside)
+// int idx: index in gridinfo array
+// int gather = 1: default = 1, specifies, if the grid should be gathered from all ranks (usually only required, when the file should actually be written, not when only the sumgrid is incremented)
+// bool doNotPrintAverageYet = false: default = false; if set to true, no writing is done physically. That may be required if there are several sub time steps with the same date and time parameters and only the last call should write the gris physically (whereas the other calls are simply to update the internal sumgrids)
+// double** weightmask = NULL, default=NULL: if provided, all cells of the grid to be written are multiplied by the matchig row/col value in the mask grid, according to the next parameter (inside=true: take the weight as is, inside = false: invert the weight by using 1-weight). Weights must be between 0...1
+// bool inside = false, default=false: if inside = true: use the weights from the weight grid as they are, if set to false, use weights as 1 - weight_grid_value.
+//
 /* schreibt ein durch **gridinfo[idx].pointer adressiertes Grid aus dem Speicher auf die Disk
 Codes :
 1000er Stelle: 1 = ein Summengrid über die Dauer der Vegetationsperiode wird gechrieben
@@ -4519,17 +4547,53 @@ Codes :
 	wenn er > 1 ist wird auf jeden Fall aufsummiert. Die Mittelwertbildung erfolgt erst am Ende des Aufsummierungsintervalles */
 		if (summenwritegrid!=0)
 		{
-			for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
-			{
-				for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
+			// instead of weighing the entire grid once before writing (which would require temporally constant weights)
+			// the weight is regarded at each time step now. It's clearly slower but it is the only possibility to account for changing weights (i.e. changing ice fractions on glaciers)
+			if (weightmask)
+			{	// only do the weighing if a weightmask was provided, otherwise do it the old, faster way
+				for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
 				{
-					if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
+					for (int j = FirstLastCol[i].First; j <= FirstLastCol[i].Last; j++)
 					{
-						summengrid[i][j]+=(double)grid[i][j]; 
+						if ((zn[i][j] > nodata) && ((MPIREG[i][j] == mpi_rank) || (gather == 0)))
+						{
+							if (grid[i][j] > nodata && weightmask[i][j] > nodata)
+							{
+								if (inside)
+								{
+									summengrid[i][j] += (double)grid[i][j] * weightmask[i][j];
+								}
+								else
+								{
+									summengrid[i][j] += (double)grid[i][j] * (1.0 - weightmask[i][j]);
+								}
+							}
+							else
+							{
+								summengrid[i][j] += (double)grid[i][j];
+							}
+						}
+						else
+						{
+							summengrid[i][j] = nodata;
+						}
 					}
-					else 
+				}
+			}
+			else
+			{
+				for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
+				{
+					for (int j = FirstLastCol[i].First; j <= FirstLastCol[i].Last; j++)
 					{
-						summengrid[i][j] = nodata;
+						if ((zn[i][j] > nodata) && ((MPIREG[i][j] == mpi_rank) || (gather == 0)))
+						{
+							summengrid[i][j] += (double)grid[i][j];
+						}
+						else
+						{
+							summengrid[i][j] = nodata;
+						}
 					}
 				}
 			}
@@ -4737,6 +4801,10 @@ Codes :
 				if ((gather > 0) && (mpi_size>1)) tempgrid = MPIGatherIntoNewGrid(idx, vegSumPointer); else tempgrid = vegSumPointer;
 				if (mpi_rank == 0)
 				{
+					if (weightmask) 
+					{ 
+						applyGlacierWeights(zn,tempgrid, weightmask, inside,gather,idx); 
+					}
 					printsummengridfile(dateiname, tempgrid, WriteASCIIGrids, WriteDoubleGrids, WriteNetcdfGrids);
 				}
 				if ((gather > 0) && (mpi_size>1)) free_matrix(tempgrid, 1, nrows, 1, ncols);
@@ -4924,254 +4992,369 @@ Codes :
 			if (tempstr) free(tempstr);tempstr=NULL;
 		}
 
-		/* Schreiben der Summengrids */
-		if (((summenwritegrid == 1) || (summenwritegrid == 5)) && (!doNotPrintAverageYet) && ((minf*minute + hf*stunde + df*tag + mf*monat + jf*jahr) >= endtime))
+		// writing of sum and average grids
+		// only one of the following booleans can be true, since it depends on the write code for the sum grid
+		bool endOfModelRun = (((summenwritegrid == 1) || (summenwritegrid == 5)) && (!doNotPrintAverageYet) && ((minf * minute + hf * stunde + df * tag + mf * monat + jf * jahr) >= endtime));
+		bool endOfYear = (((summenwritegrid == 2) || (summenwritegrid == 6)) && (!doNotPrintAverageYet) && ((60 * stunde + (int)((minute + 60.0 * hour_offset))) == 1440) && (tag == 31) && (monat == 12));
+		bool endOfMonth = (((summenwritegrid == 3) || (summenwritegrid == 7)) && (!doNotPrintAverageYet) && ((60 * stunde + (int)((minute + 60.0 * hour_offset))) == 1440) && (tag == mon[(int)monat]));
+		bool endOfDay = (((summenwritegrid == 4) || (summenwritegrid == 8)) && (!doNotPrintAverageYet) && ((60 * stunde + (int)((minute + 60.0 * hour_offset))) == 1440));
+
+		if (endOfModelRun || endOfYear || endOfMonth || endOfDay)
 		{
-			/* Schreiben eines Grids am Ende des Modellaufes */
-			if (summenwritegrid==5)
+
+			// calculate averages for codes 5 to 8
+			if (summenwritegrid == 5 || summenwritegrid == 6 || summenwritegrid == 7 || summenwritegrid == 8)
 			{
 				for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
 				{
-					for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
+					for (int j = FirstLastCol[i].First; j <= FirstLastCol[i].Last; j++)
 					{
-						if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
+						if ((zn[i][j] > nodata) && ((MPIREG[i][j] == mpi_rank) || (gather == 0)))
 						{
 							summengrid[i][j] /= (double)*anzahl;
 						}
 					}
 				}
 			}
-			/* Namen des Jahresgrids zusammensetzen */
-			tempstr=newstring(strlen(summenname)+20,1);
-			/* Pfad vom Namen abschneiden, wenn ein dirzeichen auftaucht (\ oder / je nach System) */
-			if (strrchr(summenname,dirzeichen)!=NULL)
-			strcpy(tempstr,strrchr(summenname,dirzeichen)+1); else strcpy(tempstr,summenname);
-			dateiname = newstring(strlen(summenname)+20,1);
-			if ( index(tempstr,".")==0) sprintf(tempstr,"%s.",tempstr);
-			p = index(tempstr,".");
-			if (summenwritegrid == 1)
-			sprintf(dateiname,"%.*s.sum",p,tempstr); /* Summengrids fuer ges.Zeit enden auf "xxxxyyyy.sum" */
-			else
-			sprintf(dateiname,"%.*s.mit",p,tempstr); /* Mittelwertgrids fuer ges.Zeit enden auf "xxxxyyyy.mit" */
-			/* Pfad wird wieder angehaengt */
-			if (strrchr(summenname,dirzeichen)!=NULL)
-			{
-				strcpy(tempstr,dateiname);
-				p=(int)(strrchr(summenname,dirzeichen)-summenname)+1;
-				sprintf(dateiname,"%.*s%s",p,summenname,tempstr);
+			// constructing the filename depending on whet time period is regarded (day, month, year, total moidel run)
+			tempstr = newstring(strlen(summenname) + 20, 1);
+			// first remove the path
+			if (strrchr(summenname, dirzeichen) != NULL)
+				strcpy(tempstr, strrchr(summenname, dirzeichen) + 1); else strcpy(tempstr, summenname);
+			dateiname = newstring(strlen(summenname) + 20, 1);
+			if (index(tempstr, ".") == 0) sprintf(tempstr + strlen(tempstr), ".");
+			p = index(tempstr, ".");
+
+			// now change the name depending on the summenwritegrid code
+			if (summenwritegrid == 1) {
+				sprintf(dateiname, "%.*s.sum", p, tempstr); // Sum grid for total model run "xxxxyyyy.sum" 
 			}
-			/* das im Speicher an der Adresse **summengrid gehaltene Array wird in ein Grid geschrieben */
-			double **tempgrid;
-			if ((gather > 0) && (mpi_size>1)) tempgrid = MPIGatherIntoNewGrid(idx, summengrid); else tempgrid = summengrid;
+			else if (summenwritegrid == 5) {
+				sprintf(dateiname, "%.*s.mit", p, tempstr); // average grids for the total model run "xxxx.mit"
+			}
+			else if (summenwritegrid == 2) {
+				sprintf(dateiname, "%.*s_%04ld00.sum", p, tempstr, jahr); // sum grid for a yerar  "xxxx_yyyy00.sum"
+			}
+			else if (summenwritegrid == 6) {
+				sprintf(dateiname, "%.*s_%04ld00.mit", p, tempstr, jahr); // average grids for a year "xxxx_yyyy00.mit"
+			}
+			else if (summenwritegrid == 3) {
+				sprintf(dateiname, "%.*s_%04ld%02ld.sum", p, tempstr, jahr, monat); // monthly sums "xxxx_yyyymm.sum"
+			}
+			else if (summenwritegrid == 7) {
+				sprintf(dateiname, "%.*s_%04ld%02ld.mit", p, tempstr, jahr, monat); // monthly averages "xxxx_yyyymm.mit"
+			}
+			else if (summenwritegrid == 4) {
+				sprintf(dateiname, "%.*s_%04ld%02ld.%02lds", p, tempstr, jahr, monat, tag); // daily sums "xxxx_yyyymm.dds"
+			}
+			else if (summenwritegrid == 8) {
+				sprintf(dateiname, "%.*s_%04ld%02ld.%02ldm", p, tempstr, jahr, monat, tag); // daily averages "xxxx_yyyymm.ddm"
+			}
+
+			// add the path again
+			if (strrchr(summenname, dirzeichen) != NULL)
+			{
+				strcpy(tempstr, dateiname);
+				p = (int)(strrchr(summenname, dirzeichen) - summenname) + 1;
+				sprintf(dateiname, "%.*s%s", p, summenname, tempstr);
+			}
+
+//	if weightmask were applied here, the weight will only represent the glaciers at the end of the model run. 
+// 	since the glacierized fraction can vary during a model run, it is required to do this for every addition at the beginning of this method seperately
+//			if (weightmask)
+//			{
+//				applyGlacierWeights(zn, summengrid, weightmask, inside, gather, idx);
+//			}
+			// now gather the datafrom all MPI ranks and writing summengrid to file
+			double** tempgrid;
+			if ((gather > 0) && (mpi_size > 1)) tempgrid = MPIGatherIntoNewGrid(idx, summengrid); else tempgrid = summengrid;
 			if (mpi_rank == 0)
 			{
 				printsummengridfile(dateiname, tempgrid, WriteASCIIGrids, WriteDoubleGrids, WriteNetcdfGrids);
 			}
-			if ((gather > 0) && (mpi_size>1)) free_matrix(tempgrid, 1, nrows, 1, ncols);
-			/* nun muessen die im Summengrid gehaltenen Werte auf 0 zurueckgesetzt werden  */
+			if ((gather > 0) && (mpi_size > 1)) free_matrix(tempgrid, 1, nrows, 1, ncols);
+
+			// reset the values of the sum grid
 			*anzahl = 0;
 			for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
 			{
-				for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
+				for (int j = FirstLastCol[i].First; j <= FirstLastCol[i].Last; j++)
 				{
-					if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
+					if ((zn[i][j] > nodata) && ((MPIREG[i][j] == mpi_rank) || (gather == 0)))
 					{
 						summengrid[i][j] = 0.0;
 					}
 				}
 			}
-			if (dateiname) free(dateiname);dateiname=NULL;
-			if (tempstr) free(tempstr);tempstr=NULL;
+			if (dateiname) free(dateiname); dateiname = NULL;
+			if (tempstr) free(tempstr); tempstr = NULL;
 		}
-		else
-		{
-			if (((summenwritegrid == 2) || (summenwritegrid == 6)) && (!doNotPrintAverageYet) && ((60 * stunde + (int)((minute + 60.0*hour_offset))) == 1440) && (tag == 31) && (monat == 12))
-			{ /* Schreiben eines Summen- oder Mittelwertgrids am Jahresende */
-				if (summenwritegrid == 6)
-				{
-					for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
-					{
-						for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
-						{
-							if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
-							{
-								summengrid[i][j] /= (double)*anzahl;
-							}
-						}
-					}
-				}
-				/* Namen des Jahresgrids zusammensetzen */
-				tempstr=newstring(strlen(summenname)+20,1);
-				/* Pfad vom Namen abschneiden, wenn ein dirzeichen auftaucht (\ oder / je nach System) */
-				if (strrchr(summenname,dirzeichen)!=NULL)
-				strcpy(tempstr,strrchr(summenname,dirzeichen)+1); else strcpy(tempstr,summenname);
-				dateiname = newstring(strlen(summenname)+20,1);
-				if ( index(tempstr,".")==0) sprintf(tempstr,"%s.",tempstr);
-				p = index(tempstr,".");
-				//        if ( index(tempstr,".") < 4 ) p = index(tempstr,"."); else p=4;
-				if (summenwritegrid == 2)
-				sprintf(dateiname,"%.*s_%04ld00.sum",p,tempstr,jahr); /* Summengrids fuers Jahr enden auf "xxxxjj00.sum" */
-				else
-				sprintf(dateiname,"%.*s_%04ld00.mit",p,tempstr,jahr); /* Mittelwertgrids fuers Jahr enden auf "xxxxjj00.mit" */
-				/* Pfad wird wieder angehaengt */
-				if (strrchr(summenname,dirzeichen)!=NULL)
-				{
-					strcpy(tempstr,dateiname);
-					p=(int)(strrchr(summenname,dirzeichen)-summenname)+1;
-					sprintf(dateiname,"%.*s%s",p,summenname,tempstr);
-				}
-				/* das im Speicher an der Adresse **summengrid gehaltene Array wird in ein Grid geschrieben */
-				double **tempgrid;
-				if ((gather > 0) && (mpi_size>1)) tempgrid = MPIGatherIntoNewGrid(idx, summengrid); else tempgrid = summengrid;
-				if (mpi_rank == 0)
-				{
-					printsummengridfile(dateiname, tempgrid, WriteASCIIGrids, WriteDoubleGrids, WriteNetcdfGrids);
-				}
-				if ((gather > 0) && (mpi_size>1)) free_matrix(tempgrid, 1, nrows, 1, ncols);
-				/* nun muessen die im Summengrid gehaltenen Werte auf 0 zurueckgesetzt werden  */
-				*anzahl = 0;
-				for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
-				{
-					for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
-					{
-						if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
-						{
-							summengrid[i][j] = 0.0;
-						}
-					}
-				}
-				if (dateiname) free(dateiname);dateiname=NULL;
-				if (tempstr) free(tempstr);tempstr=NULL;
-			}
-			else
-			{
-				if (((summenwritegrid == 3) || (summenwritegrid == 7)) && (!doNotPrintAverageYet) && ((60 * stunde + (int)((minute + 60.0*hour_offset))) == 1440) && (tag == mon[(int)monat]))
-				{
-					/* Schreiben eines SUmmen- oder Mittelwertgrids am Monatsende */
-					if (summenwritegrid == 7)
-					{
-						for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
-						{
-							for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
-							{
-								if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
-								{
-									summengrid[i][j] /= (double)*anzahl;
-								}
-							}
-						}
-					}
-					/* Namen des Monatsgrids zusammensetzen */
-					tempstr=newstring(strlen(summenname)+20,1);
-					/* Pfad vom Namen abschneiden, wenn ein dirzeichen auftaucht (\ oder / je nach System) */
-					if (strrchr(summenname,dirzeichen)!=NULL)
-						strcpy(tempstr,strrchr(summenname,dirzeichen)+1); else strcpy(tempstr,summenname);
-					dateiname = newstring(strlen(summenname)+20,1);
-					if ( index(tempstr,".")==0) sprintf(tempstr,"%s.",tempstr);
-					p = index(tempstr,".");
-					//          if ( index(tempstr,".") < 4 ) p = index(tempstr,"."); else p=4;
-					if (summenwritegrid == 3)
-						// $kf 2017-02-08: 4 digit year
-						// sprintf(dateiname,"%.*s_%02ld%02ld.sum",p,tempstr,jahr%100,monat); /* Monatssummen als xxxxjjmm.sum */
-						sprintf(dateiname,"%.*s_%04ld%02ld.sum",p,tempstr,jahr,monat); /* Monatssummen als xxxxjjmm.sum */
-					else
-						// $kf 2017-02-08: 4 digit year
-						// sprintf(dateiname,"%.*s_%02ld%02ld.mit",p,tempstr,jahr%100,monat); /* Monatsmittelwerte als xxxxjjmm.mit */
-						sprintf(dateiname,"%.*s_%04ld%02ld.mit",p,tempstr,jahr,monat); /* Monatsmittelwerte als xxxxjjmm.mit */
-					/* Pfad wird wieder angehaengt */
-					if (strrchr(summenname,dirzeichen)!=NULL)
-					{
-						strcpy(tempstr,dateiname);
-						p=(int)(strrchr(summenname,dirzeichen)-summenname)+1;
-						sprintf(dateiname,"%.*s%s",p,summenname,tempstr);
-					}
-					/* das im Speicher an der Adresse **summengrid gehaltene Array wird in ein Grid geschrieben */
-					double **tempgrid;
-					if ((gather > 0) && (mpi_size>1)) tempgrid = MPIGatherIntoNewGrid(idx, summengrid); else tempgrid = summengrid;
-					if (mpi_rank == 0)
-					{
-						printsummengridfile(dateiname, tempgrid, WriteASCIIGrids, WriteDoubleGrids, WriteNetcdfGrids);
-					}
-					if ((gather > 0) && (mpi_size>1)) free_matrix(tempgrid, 1, nrows, 1, ncols);
-					/* nun muessen die im Summengrid gehaltenen Werte auf 0 zurueckgesetzt werden  */
-					*anzahl = 0;
-					for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
-					{
-						for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
-						{
-							if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
-							{
-								summengrid[i][j] = 0.0;
-							}
-						}
-					}
-					if (dateiname) free(dateiname);dateiname=NULL;
-					if (tempstr) free(tempstr);tempstr=NULL;
-				}
-				else
-				{
-					if (((summenwritegrid == 4) || (summenwritegrid == 8)) && (!doNotPrintAverageYet) && ((60 * stunde + (int)((minute + 60.0*hour_offset))) == 1440))
-					{
-						/* Schreiben eines Summen- oder Mittelwertgrids am Tagesende (wenn InV < 1440) */
-						if (summenwritegrid==8)
-						{
-							for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
-							{
-								for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
-								{
-									if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
-									{
-										summengrid[i][j] /= (double)*anzahl;
-									}
-								}
-							}
-						}
-						/* Namen des tagesgrids zusammensetzen */
-						tempstr=newstring(strlen(summenname)+20,1);
-						/* Pfad vom Namen abschneiden, wenn ein dirzeichen auftaucht (\ oder / je nach System) */
-						if (strrchr(summenname,dirzeichen)!=NULL)
-							strcpy(tempstr,strrchr(summenname,dirzeichen)+1); else strcpy(tempstr,summenname);
-						dateiname = newstring(strlen(summenname)+20,1);
-						if ( index(tempstr,".")==0) sprintf(tempstr,"%s.",tempstr);
-						p = index(tempstr,".");
-						//            if ( index(tempstr,".") < 4 ) p = index(tempstr,"."); else p=4;
-						if (summenwritegrid == 4)
-							sprintf(dateiname,"%.*s_%04ld%02ld.%02lds",p,tempstr,jahr%100,monat,tag); /* Tagessummen als       xxxxjjMM.dds */
-						else
-							sprintf(dateiname,"%.*s_%04ld%02ld.%02ldm",p,tempstr,jahr%100,monat,tag); /* Tages-Mittelwerte als xxxxjjMM.ddm */
-						/* Pfad wird wieder angehaengt */
-						if (strrchr(summenname,dirzeichen)!=NULL)
-						{
-							strcpy(tempstr,dateiname);
-							p=(int)(strrchr(summenname,dirzeichen)-summenname)+1;
-							sprintf(dateiname,"%.*s%s",p,summenname,tempstr);
-						}
-						/* das im Speicher an der Adresse **summengrid gehaltene Array wird in ein Grid geschrieben */
-						double **tempgrid;
-						if ((gather > 0) && (mpi_size>1)) tempgrid = MPIGatherIntoNewGrid(idx, summengrid); else tempgrid = summengrid;
-						if (mpi_rank==0)
-						{
-							printsummengridfile(dateiname, tempgrid, WriteASCIIGrids, WriteDoubleGrids, WriteNetcdfGrids);
-						}
-						if ((gather > 0) && (mpi_size>1)) free_matrix(tempgrid, 1, nrows, 1, ncols);
-						/* nun muessen die im Summengrid gehaltenen Werte auf 0 zurueckgesetzt werden  */
-						*anzahl = 0;
-						for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
-						{
-							for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
-							{
-								if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
-								{
-									summengrid[i][j] = 0.0;
-								}
-							}
-						}
-						if (dateiname) free(dateiname);dateiname=NULL;
-						if (tempstr) free(tempstr);tempstr=NULL;
-					}
-				}
-			}
-		}
+
+
+//		/* Schreiben der Summengrids */
+//		if (((summenwritegrid == 1) || (summenwritegrid == 5)) && (!doNotPrintAverageYet) && ((minf*minute + hf*stunde + df*tag + mf*monat + jf*jahr) >= endtime))
+//		{
+//			/* Schreiben eines Grids am Ende des Modellaufes */
+//			if (summenwritegrid==5)
+//			{
+//				for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
+//				{
+//					for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
+//					{
+//						if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
+//						{
+//							summengrid[i][j] /= (double)*anzahl;
+//						}
+//					}
+//				}
+//			}
+//			/* Namen des Jahresgrids zusammensetzen */
+//			tempstr=newstring(strlen(summenname)+20,1);
+//			/* Pfad vom Namen abschneiden, wenn ein dirzeichen auftaucht (\ oder / je nach System) */
+//			if (strrchr(summenname,dirzeichen)!=NULL)
+//			strcpy(tempstr,strrchr(summenname,dirzeichen)+1); else strcpy(tempstr,summenname);
+//			dateiname = newstring(strlen(summenname)+20,1);
+//			if ( index(tempstr,".")==0) sprintf(tempstr,"%s.",tempstr);
+//			p = index(tempstr,".");
+//			if (summenwritegrid == 1)
+//			sprintf(dateiname,"%.*s.sum",p,tempstr); /* Summengrids fuer ges.Zeit enden auf "xxxxyyyy.sum" */
+//			else
+//			sprintf(dateiname,"%.*s.mit",p,tempstr); /* Mittelwertgrids fuer ges.Zeit enden auf "xxxxyyyy.mit" */
+//			/* Pfad wird wieder angehaengt */
+//			if (strrchr(summenname,dirzeichen)!=NULL)
+//			{
+//				strcpy(tempstr,dateiname);
+//				p=(int)(strrchr(summenname,dirzeichen)-summenname)+1;
+//				sprintf(dateiname,"%.*s%s",p,summenname,tempstr);
+//			}
+//			/* das im Speicher an der Adresse **summengrid gehaltene Array wird in ein Grid geschrieben */
+//			double **tempgrid;
+//			if ((gather > 0) && (mpi_size>1)) tempgrid = MPIGatherIntoNewGrid(idx, summengrid); else tempgrid = summengrid;
+//			if (mpi_rank == 0)
+//			{
+//				if (weightmask)
+//				{
+//					applyGlacierWeights(zn,tempgrid, weightmask, inside, gather, idx);
+//				}
+//				printsummengridfile(dateiname, tempgrid, WriteASCIIGrids, WriteDoubleGrids, WriteNetcdfGrids);
+//			}
+//			if ((gather > 0) && (mpi_size>1)) free_matrix(tempgrid, 1, nrows, 1, ncols);
+//			/* nun muessen die im Summengrid gehaltenen Werte auf 0 zurueckgesetzt werden  */
+//			*anzahl = 0;
+//			for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
+//			{
+//				for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
+//				{
+//					if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
+//					{
+//						summengrid[i][j] = 0.0;
+//					}
+//				}
+//			}
+//			if (dateiname) free(dateiname);dateiname=NULL;
+//			if (tempstr) free(tempstr);tempstr=NULL;
+//		}
+//		else
+//		{
+//			if (((summenwritegrid == 2) || (summenwritegrid == 6)) && (!doNotPrintAverageYet) && ((60 * stunde + (int)((minute + 60.0*hour_offset))) == 1440) && (tag == 31) && (monat == 12))
+//			{ /* Schreiben eines Summen- oder Mittelwertgrids am Jahresende */
+//				if (summenwritegrid == 6)
+//				{
+//					for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
+//					{
+//						for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
+//						{
+//							if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
+//							{
+//								summengrid[i][j] /= (double)*anzahl;
+//							}
+//						}
+//					}
+//				}
+//				/* Namen des Jahresgrids zusammensetzen */
+//				tempstr=newstring(strlen(summenname)+20,1);
+//				/* Pfad vom Namen abschneiden, wenn ein dirzeichen auftaucht (\ oder / je nach System) */
+//				if (strrchr(summenname,dirzeichen)!=NULL)
+//				strcpy(tempstr,strrchr(summenname,dirzeichen)+1); else strcpy(tempstr,summenname);
+//				dateiname = newstring(strlen(summenname)+20,1);
+//				if ( index(tempstr,".")==0) sprintf(tempstr,"%s.",tempstr);
+//				p = index(tempstr,".");
+//				//        if ( index(tempstr,".") < 4 ) p = index(tempstr,"."); else p=4;
+//				if (summenwritegrid == 2)
+//				sprintf(dateiname,"%.*s_%04ld00.sum",p,tempstr,jahr); /* Summengrids fuers Jahr enden auf "xxxxjj00.sum" */
+//				else
+//				sprintf(dateiname,"%.*s_%04ld00.mit",p,tempstr,jahr); /* Mittelwertgrids fuers Jahr enden auf "xxxxjj00.mit" */
+//				/* Pfad wird wieder angehaengt */
+//				if (strrchr(summenname,dirzeichen)!=NULL)
+//				{
+//					strcpy(tempstr,dateiname);
+//					p=(int)(strrchr(summenname,dirzeichen)-summenname)+1;
+//					sprintf(dateiname,"%.*s%s",p,summenname,tempstr);
+//				}
+//				/* das im Speicher an der Adresse **summengrid gehaltene Array wird in ein Grid geschrieben */
+//				double **tempgrid;
+//				if ((gather > 0) && (mpi_size>1)) tempgrid = MPIGatherIntoNewGrid(idx, summengrid); else tempgrid = summengrid;
+//				if (mpi_rank == 0)
+//				{
+//					if (weightmask)
+//					{
+//						applyGlacierWeights(zn,tempgrid, weightmask, inside, gather, idx);
+//					}
+//					printsummengridfile(dateiname, tempgrid, WriteASCIIGrids, WriteDoubleGrids, WriteNetcdfGrids);
+//				}
+//				if ((gather > 0) && (mpi_size>1)) free_matrix(tempgrid, 1, nrows, 1, ncols);
+//				/* nun muessen die im Summengrid gehaltenen Werte auf 0 zurueckgesetzt werden  */
+//				*anzahl = 0;
+//				for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
+//				{
+//					for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
+//					{
+//						if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
+//						{
+//							summengrid[i][j] = 0.0;
+//						}
+//					}
+//				}
+//				if (dateiname) free(dateiname);dateiname=NULL;
+//				if (tempstr) free(tempstr);tempstr=NULL;
+//			}
+//			else
+//			{
+//				if (((summenwritegrid == 3) || (summenwritegrid == 7)) && (!doNotPrintAverageYet) && ((60 * stunde + (int)((minute + 60.0*hour_offset))) == 1440) && (tag == mon[(int)monat]))
+//				{
+//					/* Schreiben eines SUmmen- oder Mittelwertgrids am Monatsende */
+//					if (summenwritegrid == 7)
+//					{
+//						for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
+//						{
+//							for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
+//							{
+//								if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
+//								{
+//									summengrid[i][j] /= (double)*anzahl;
+//								}
+//							}
+//						}
+//					}
+//					/* Namen des Monatsgrids zusammensetzen */
+//					tempstr=newstring(strlen(summenname)+20,1);
+//					/* Pfad vom Namen abschneiden, wenn ein dirzeichen auftaucht (\ oder / je nach System) */
+//					if (strrchr(summenname,dirzeichen)!=NULL)
+//						strcpy(tempstr,strrchr(summenname,dirzeichen)+1); else strcpy(tempstr,summenname);
+//					dateiname = newstring(strlen(summenname)+20,1);
+//					if ( index(tempstr,".")==0) sprintf(tempstr,"%s.",tempstr);
+//					p = index(tempstr,".");
+//					//          if ( index(tempstr,".") < 4 ) p = index(tempstr,"."); else p=4;
+//					if (summenwritegrid == 3)
+//						// $kf 2017-02-08: 4 digit year
+//						// sprintf(dateiname,"%.*s_%02ld%02ld.sum",p,tempstr,jahr%100,monat); /* Monatssummen als xxxxjjmm.sum */
+//						sprintf(dateiname,"%.*s_%04ld%02ld.sum",p,tempstr,jahr,monat); /* Monatssummen als xxxxjjmm.sum */
+//					else
+//						// $kf 2017-02-08: 4 digit year
+//						// sprintf(dateiname,"%.*s_%02ld%02ld.mit",p,tempstr,jahr%100,monat); /* Monatsmittelwerte als xxxxjjmm.mit */
+//						sprintf(dateiname,"%.*s_%04ld%02ld.mit",p,tempstr,jahr,monat); /* Monatsmittelwerte als xxxxjjmm.mit */
+//					/* Pfad wird wieder angehaengt */
+//					if (strrchr(summenname,dirzeichen)!=NULL)
+//					{
+//						strcpy(tempstr,dateiname);
+//						p=(int)(strrchr(summenname,dirzeichen)-summenname)+1;
+//						sprintf(dateiname,"%.*s%s",p,summenname,tempstr);
+//					}
+//					/* das im Speicher an der Adresse **summengrid gehaltene Array wird in ein Grid geschrieben */
+//					double **tempgrid;
+//					if ((gather > 0) && (mpi_size>1)) tempgrid = MPIGatherIntoNewGrid(idx, summengrid); else tempgrid = summengrid;
+//					if (mpi_rank == 0)
+//					{
+//						if (weightmask)
+//						{
+//							applyGlacierWeights(zn,tempgrid, weightmask, inside, gather, idx);
+//						}
+//						printsummengridfile(dateiname, tempgrid, WriteASCIIGrids, WriteDoubleGrids, WriteNetcdfGrids);
+//					}
+//					if ((gather > 0) && (mpi_size>1)) free_matrix(tempgrid, 1, nrows, 1, ncols);
+//					/* nun muessen die im Summengrid gehaltenen Werte auf 0 zurueckgesetzt werden  */
+//					*anzahl = 0;
+//					for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
+//					{
+//						for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
+//						{
+//							if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
+//							{
+//								summengrid[i][j] = 0.0;
+//							}
+//						}
+//					}
+//					if (dateiname) free(dateiname);dateiname=NULL;
+//					if (tempstr) free(tempstr);tempstr=NULL;
+//				}
+//				else
+//				{
+//					if (((summenwritegrid == 4) || (summenwritegrid == 8)) && (!doNotPrintAverageYet) && ((60 * stunde + (int)((minute + 60.0*hour_offset))) == 1440))
+//					{
+//						/* Schreiben eines Summen- oder Mittelwertgrids am Tagesende (wenn InV < 1440) */
+//						if (summenwritegrid==8)
+//						{
+//							for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
+//							{
+//								for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
+//								{
+//									if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
+//									{
+//										summengrid[i][j] /= (double)*anzahl;
+//									}
+//								}
+//							}
+//						}
+//						/* Namen des tagesgrids zusammensetzen */
+//						tempstr=newstring(strlen(summenname)+20,1);
+//						/* Pfad vom Namen abschneiden, wenn ein dirzeichen auftaucht (\ oder / je nach System) */
+//						if (strrchr(summenname,dirzeichen)!=NULL)
+//							strcpy(tempstr,strrchr(summenname,dirzeichen)+1); else strcpy(tempstr,summenname);
+//						dateiname = newstring(strlen(summenname)+20,1);
+//						if ( index(tempstr,".")==0) sprintf(tempstr,"%s.",tempstr);
+//						p = index(tempstr,".");
+//						//            if ( index(tempstr,".") < 4 ) p = index(tempstr,"."); else p=4;
+//						if (summenwritegrid == 4)
+//							sprintf(dateiname,"%.*s_%04ld%02ld.%02lds",p,tempstr,jahr%100,monat,tag); /* Tagessummen als       xxxxjjMM.dds */
+//						else
+//							sprintf(dateiname,"%.*s_%04ld%02ld.%02ldm",p,tempstr,jahr%100,monat,tag); /* Tages-Mittelwerte als xxxxjjMM.ddm */
+//						/* Pfad wird wieder angehaengt */
+//						if (strrchr(summenname,dirzeichen)!=NULL)
+//						{
+//							strcpy(tempstr,dateiname);
+//							p=(int)(strrchr(summenname,dirzeichen)-summenname)+1;
+//							sprintf(dateiname,"%.*s%s",p,summenname,tempstr);
+//						}
+//						/* das im Speicher an der Adresse **summengrid gehaltene Array wird in ein Grid geschrieben */
+//						double **tempgrid;
+//						if ((gather > 0) && (mpi_size>1)) tempgrid = MPIGatherIntoNewGrid(idx, summengrid); else tempgrid = summengrid;
+//						if (mpi_rank==0)
+//						{
+//							if (weightmask)
+//							{
+//								applyGlacierWeights(zn,tempgrid, weightmask, inside, gather, idx);
+//							}
+//							printsummengridfile(dateiname, tempgrid, WriteASCIIGrids, WriteDoubleGrids, WriteNetcdfGrids);
+//						}
+//						if ((gather > 0) && (mpi_size>1)) free_matrix(tempgrid, 1, nrows, 1, ncols);
+//						/* nun muessen die im Summengrid gehaltenen Werte auf 0 zurueckgesetzt werden  */
+//						*anzahl = 0;
+//						for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
+//						{
+//							for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
+//							{
+//								if ((zn[i][j]>nodata)&&((MPIREG[i][j]==mpi_rank)||(gather==0)))
+//								{
+//									summengrid[i][j] = 0.0;
+//								}
+//							}
+//						}
+//						if (dateiname) free(dateiname);dateiname=NULL;
+//						if (tempstr) free(tempstr);tempstr=NULL;
+//					}
+//				}
+//			}
+//		}
 	}
 }
 

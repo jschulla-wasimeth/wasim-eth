@@ -551,7 +551,7 @@ thawdepth_stat(0),thawdepthstatcode(0),thawdepth_statfilename(0),temper_stacknam
 THAWTMOD(0),thawdepth_gridname(0),thawdepth_writegrid(0),useHeatFluxAsLowerBC(0),max_Error(1.0e-5),max_ziter(100),
 FDD(0),TDD(0),TDAY(0),TYEAR(0),numIntPreSpinUp(0),numIntPreSpinUpAll(0),fddindex(0),tddindex(0),tdayindex(0),tyearindex(0), 
 interceptionBeforeSnow(false), dumpmode(false), maxDumpFiles(0), actDumpFiles(0), closeAfterDump(false), repairAfterDump(false),
-headinitialized(false), HEAD1(NULL), mpiinitialized(false),
+headinitialized(false), HEAD1(NULL), mpiinitialized(false), balancesinitialized(false),
 do_LayeredSnow(0),iLayeredSnowMethod(0),dLayeredSnowMinDensity(0),dLayeredSnowMaxDensity(0),
 swes(NULL),swes1(NULL),swes_stackname(NULL),swes_writestack(0),swesindex(0),
 swel(NULL),swel1(NULL),swel_stackname(NULL),swel_writestack(0),swelindex(0),
@@ -7752,6 +7752,14 @@ void unsatzonmodellklasse::pre_run(long me,long se,long tg,long mt,long jr, long
 			HEAD1 = NULL;
 		headinitialized = true;
 	}
+	if (!balancesinitialized)
+	{
+		if (ist_vorhanden(_total_runoff_))
+			QTOT = gridinfo[getindex(_total_runoff_)].pointer;
+		else
+			QTOT = NULL;
+		balancesinitialized = true;
+	}
 
 	minute = me;
 	stunde = se;
@@ -7936,7 +7944,7 @@ void unsatzonmodellklasse::setInterceptionBeforeSnow(bool b_interceptionBeforeSn
 
 
 //#pragma optimize ("p",on)
-void unsatzonmodellklasse::run(long me,long se,long tg,long mt,long jr,long actsubstep)
+void unsatzonmodellklasse::run(long me,long se,long tg,long mt,long jr,long actsubstep, long maxsubsteps)
 {
 	if (do_it == 0) return;
 
@@ -11380,9 +11388,9 @@ void unsatzonmodellklasse::run(long me,long se,long tg,long mt,long jr,long acts
 				}
 			} /* code was for valid zone grid cells only except for */
 
-			    if ((zn[i][j] != nodata) && ((MPIREG[i][j] == mpi_rank) || (i == mpistartrow - 1)) && ((RIVLNK && (RIVLNK[i][j] == nodata)) || !RIVLNK || (i == mpistartrow - 1) || (surface_interaction < 2)) && (icevalue == 1.0) && !(doSpinUp && HRUMaster[i][j] == nodata)) // for completely glacierized cells only (at least partly glacierized)
-			    //if ((zn[i][j] != nodata) && ((MPIREG[i][j] == mpi_rank) || (i == mpistartrow - 1)) && ((RIVLNK && (RIVLNK[i][j] == nodata)) || !RIVLNK || (i == mpistartrow - 1) ) && (icevalue == 1.0) && !(doSpinUp && HRUMaster[i][j] == nodata)) // for completely glacierized cells only (at least partly glacierized)
-				{ /* this branch is reached, if the cell is valid in the zone grid and at the same time valid in the glacier grid (e.g., it is a glacier cell) */
+			if ((zn[i][j] != nodata) && ((MPIREG[i][j] == mpi_rank) || (i == mpistartrow - 1)) && ((RIVLNK && (RIVLNK[i][j] == nodata)) || !RIVLNK || (i == mpistartrow - 1) || (surface_interaction < 2)) && (icevalue == 1.0) && !(doSpinUp && HRUMaster[i][j] == nodata)) // for completely glacierized cells only (at least partly glacierized)
+			//if ((zn[i][j] != nodata) && ((MPIREG[i][j] == mpi_rank) || (i == mpistartrow - 1)) && ((RIVLNK && (RIVLNK[i][j] == nodata)) || !RIVLNK || (i == mpistartrow - 1) ) && (icevalue == 1.0) && !(doSpinUp && HRUMaster[i][j] == nodata)) // for completely glacierized cells only (at least partly glacierized)
+			{ /* this branch is reached, if the cell is valid in the zone grid and at the same time valid in the glacier grid (e.g., it is a glacier cell) */
 				
 				//	all these variables should not be set to 0 for partly glacierized cells, because for partly glacierized cells they must be kept until the statistics are built and grids are written
 
@@ -11909,6 +11917,18 @@ void unsatzonmodellklasse::run(long me,long se,long tg,long mt,long jr,long acts
 				TG = zarray[(int)zn[i][j]]; /* which subbasin */
 				s = (int)SOIL[i][j];
 
+				if (QTOT)
+				{
+					if (gwflow_active)
+					{
+						QTOT[i][j] += ((QDgrid[i][j] + QIgrid[i][j] + GWEX[i][j]) * (1.0 - icevalue));
+					}
+					else
+					{
+						QTOT[i][j] += ((QDgrid[i][j] + QIgrid[i][j] + DELTAGW[i][j]) * (1.0 - icevalue));
+					}
+				}
+
 //				QDsum+=QDgrid[i][j];
 //				count++;
 
@@ -11925,7 +11945,7 @@ void unsatzonmodellklasse::run(long me,long se,long tg,long mt,long jr,long acts
 				// index 0 is for water flux, other indizes are for tracerss, which are averaged weighted with water amount per cell 
 				if (RelCellArea!=NULL)
 				{
-					zoneFZT_QD[0][TG][fzt_class].sx += RelCellArea[i][j]*QDgrid[i][j]*(1.0-icevalue)*substepcnt;
+					zoneFZT_QD[0][TG][fzt_class].sx += RelCellArea[i][j]*QDgrid[i][j]*(1.0-icevalue)*substepcnt; // * substepcnt because of n (in next statement) will be incremented as well, so after e.g. 10 substeps, n will be 10, and the average would be 1/10th only. But QDgrid should be summed up over all sub steps. Same effect could be reached by incrementing n only by 1/substepcnt
 					zoneFZT_QD[0][TG][fzt_class].n  += (1.0-icevalue);
 					zoneFZT_QD[0][TG][fzt_class].RelCellSum  += RelCellArea[i][j]*(1.0-icevalue);
 
@@ -11987,7 +12007,7 @@ void unsatzonmodellklasse::run(long me,long se,long tg,long mt,long jr,long acts
 					}
 				}
 
-				ROOTstat->wertzufuegen(i,j,TG,ROOT[i][j],(1.0-icevalue)); /* root depth */
+				ROOTstat->wertzufuegen(i, j, TG, ROOT[i][j], (1.0 - icevalue)); /* root depth */
 
 				INFEXstat->wertzufuegen(i,j,TG,INFEX[i][j]*substepcnt,(1.0-icevalue)); // with Surface routing active, the INFEX value may come from ponding water, so it must be counted only once (and not multiplied with substepcnt)
 				GWNstat->wertzufuegen(i,j,TG,GWN[i][j]*substepcnt,(1.0-icevalue));
@@ -12198,6 +12218,61 @@ void unsatzonmodellklasse::run(long me,long se,long tg,long mt,long jr,long acts
 					QDRAINstat->wertzufuegen(i,j,TG,0,icevalue);
 				}
 			}
+		}
+	}
+
+	
+	// 20261128
+	// calling writegridtofile for adding sumgrids only. This must be done for each sub-step of the loop unsatzon_model - surface_routing - groundwater_flow after each sub 
+	// step in order to get the total flow values and average states of state grids
+	
+	// only if this is not the last sub substep in the sub-model loop over surface routing, unsatzonmodellklasse and gw-flow, otherwise the handling is done in methode post_run
+	if (actsubstep < maxsubsteps)
+	{
+		writegridtofile(sb_1_index, 0, true); // 0 = no gathering, doNotPrintAverageYet = true, weightmask = ICE, inside = false
+		writegridtofile(sb_2_index, 0, true);
+		writegridtofile(rootindex, 0, true);
+		writegridtofile(gwstandindex, 0, true);
+		writegridtofile(gwthetaindex, 0, true);
+		writegridtofile(gwnindex, 0, true);
+		writegridtofile(macroindex, 0, true, ICE, false);
+		//  writegridtofile(irrigindex); will be done in irrigationmodel now
+		if (methode > 2) writegridtofile(substepsindex, 0, true);
+		writegridtofile(upriseindex, 0, true, ICE, false);
+		writegridtofile(percolindex, 0, true), ICE, false;
+		writegridtofile(gwlevelindex, 0, true);
+		writegridtofile(infexindex, 0, true, ICE, false);
+		writegridtofile(sattindex, 0, true);
+		writegridtofile(qdindex, 0, true, ICE, false);
+		writegridtofile(qiindex, 0, true, ICE, false);
+		writegridtofile(deltagwindex, 0, true, ICE, false);
+		if (gwflow_active) writegridtofile(gwinindex, 0, true, ICE, false);
+		if (gwflow_active) writegridtofile(gwexindex, 0, true, ICE, false);
+		if (MAXPOND) writegridtofile(pondindex, 0, true, ICE, false);
+		if (HDRAIN) writegridtofile(qdrainindex, 0, true, ICE, false);
+		if (do_TMod > 0)
+		{
+			if (this->iTModMethod > 0)
+			{
+				writegridtofile(thawtmodindex, 0, true);
+			}
+		}
+
+		if (do_LayeredSnow)
+		{
+			writegridtofile(upperIndexSnowindex, 0, true);
+		}
+
+		if (do_ArcVeg)
+		{
+			writegridtofile(AVGDDindex, 0, true);
+			writegridtofile(AVINMAX7DAVGindex, 0, true);
+			writegridtofile(AVTDAVGindex, 0, true);
+			writegridtofile(AVINDAVGindex, 0, true);
+			writegridtofile(AVSNOWFREEindex, 0, true);
+			writegridtofile(AVPGPindex, 0, true);
+			writegridtofile(AVNMINTOTindex, 0, true);
+			writegridtofile(AVSONindex, 0, true);
 		}
 	}
 
@@ -13276,22 +13351,22 @@ void unsatzonmodellklasse::post_run(long me,long se,long tg,long mt,long jr, lon
 	writestacktofile(qu_index);
 	writegridtofile(gwstandindex);
 	writegridtofile(gwthetaindex);
-	writegridtofile(gwnindex);
-	writegridtofile(macroindex);
+	writegridtofile(gwnindex,1,false,ICE,false);
+	writegridtofile(macroindex, 1, false, ICE, false);
 	//  writegridtofile(irrigindex); will be done in irrigationmodel now
 	if (methode>2) writegridtofile(substepsindex);
-	writegridtofile(upriseindex);
-	writegridtofile(percolindex);
+	writegridtofile(upriseindex, 1, false, ICE, false);
+	writegridtofile(percolindex, 1, false, ICE, false);
 	writegridtofile(gwlevelindex);
-	writegridtofile(infexindex);
+	writegridtofile(infexindex, 1, false, ICE, false);
 	writegridtofile(sattindex);
-	writegridtofile(qdindex);
-	writegridtofile(qiindex);
-	writegridtofile(deltagwindex);
-	if (gwflow_active) writegridtofile(gwinindex);
-	if (gwflow_active) writegridtofile(gwexindex);
-	if (MAXPOND) writegridtofile(pondindex);
-	if (HDRAIN) writegridtofile(qdrainindex);
+	writegridtofile(qdindex, 1, false, ICE, false);
+	writegridtofile(qiindex, 1, false, ICE, false);
+	writegridtofile(deltagwindex, 1, false, ICE, false);
+	if (gwflow_active) writegridtofile(gwinindex, 1, false, ICE, false);
+	if (gwflow_active) writegridtofile(gwexindex, 1, false, ICE, false);
+	if (MAXPOND) writegridtofile(pondindex, 1, false, ICE, false);
+	if (HDRAIN) writegridtofile(qdrainindex, 1, false, ICE, false);
 	if (do_TMod>0)
 	{
 		if (this->iTModMethod>0) 
@@ -13411,7 +13486,7 @@ void unsatzonmodellklasse::ClearMemory(bool appendmode)
 	double *dicken;
 	if (do_it > 0)
 	{
-	if (MAXPOND) writegridtofile(pondindex); // since POND could have been changed in routing model (Lake model changes content of reservoirs), the POND grid must be written again
+	if (MAXPOND) writegridtofile(pondindex, 1, false, ICE, false); // since POND could have been changed in routing model (Lake model changes content of reservoirs), the POND grid must be written again
 
 		if (RecvBuffer)
 		{

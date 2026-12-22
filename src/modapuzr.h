@@ -145,6 +145,7 @@ public:
 	expokorrklasse              *expokorrektur;
 	gwflowclass                 *gwflow;
 	SpecialOutputClass			*specialoutput;
+	BalancesClass				*balances;
 
 	/* for substance transport */
 	tracer_ini_class *tracer_ini;

@@ -1192,7 +1192,8 @@ public:
 	virtual void printgridfile(char *dateiname, double **grid, bool bTextMode, bool bDoubleMode, bool WriteNetcdfGrids,int year=-1,int month = -1,int day = -1,int hour = -1,int minute = -1, double hour_offset=0);
 	virtual void printsummengridfile(char *dateiname, double **grid, bool bTextMode, bool bDoubleMode, bool WriteNetcdfGrids);
 	virtual void writestacktofile(int idx);
-	virtual void writegridtofile(int idx, int gather = 1, bool doNotPrintAverageYet=false);
+	virtual void applyGlacierWeights(double** zn, double** grid, double** weightmask, bool inside,int gather,int idx);
+	virtual void writegridtofile(int idx, int gather = 1, bool doNotPrintAverageYet=false, double **weightmask = NULL, bool inside = false);
 	virtual void initialize_grid(int i,const char *dateiname,double **grid,double ***stack,int Levels,const char *Bezeichnung,int writegrid,int pnrl,int pnrh);
 	virtual void delete_grid(int i);
 

@@ -858,7 +858,7 @@ public:
 	virtual void real(long me, long se,long tg,long mt,long jr);
 
 	virtual void pre_real_uzr(long me, long se,long tg,long mt,long jr, long actsubstep);
-	virtual void real_uzr(long me, long se,long tg,long mt,long jr, long actsubstep);
+	virtual void real_uzr(long me, long se,long tg,long mt,long jr, long actsubstep, long maxsubsteps);
 	virtual void post_real_uzr(long me, long se,long tg,long mt,long jr, long actsubstep);
 	
 	/* anstelle des Destructors wird Speicher freigegeben und Standarddestructor vom Compiler erzeugt  */
@@ -2164,6 +2164,8 @@ public:
 
 	bool mpiinitialized;
 
+	bool balancesinitialized; // sub model balances adds all runoff components to a total runoff grid. Since unsatzonmodel may run in sub time steps, the QTOT grid should be incremented in each sub time step already in unsatzonmodel
+	double** QTOT;
 
 	/* alias fuer werte der oben deklarierten Grids */
 	//  double  gw_depth,p,wurz,vbg,evap,evar,etp,etr,q_u,draindist,deltagw,maxrootdepth;
@@ -2846,7 +2848,7 @@ double *macrocapacity; // capacity of the macropores in any level
 	virtual double  **GetQBAdresse();
 	virtual riverflow_table_type *GetRiverflow_tableAdress();
 	virtual void   pre_run(long me, long se,long tg,long mt,long jr, long actsubstep);
-	virtual void   run(long me, long se,long tg,long mt,long jr,long actsubstep);
+	virtual void   run(long me, long se,long tg,long mt,long jr,long actsubstep, long maxsubsteps);
 	virtual void   post_run(long me, long se,long tg,long mt,long jr, long actsubstep);
 	virtual void   ClearMemory(bool appendmode);
 	/* overwriting the inherited funstions for substance transport from teilmodellklasse */
@@ -3120,7 +3122,7 @@ public:
 	virtual double HorizontalEquationSystem(int lr);
 	virtual double get_oscillations(double **H, double **Hdold, double **Holdold);
 	virtual void   pre_run(long me, long se,long tg,long mt,long jr,long actsubstep);
-	virtual void   run(long me, long se,long tg,long mt,long jr, long actsubstep);
+	virtual void   run(long me, long se,long tg,long mt,long jr, long actsubstep, long maxsubsteps);
 	virtual void   post_run(long me, long se,long tg,long mt,long jr, long actsubstep);
 	virtual void   SetQgesAdresse(double **p_Qges);
 	virtual void   SetRiverflow_tableAdress(riverflow_table_type *adresse);
@@ -3232,7 +3234,49 @@ public:
 						int p_doSpinUp, bool p_routingmode, std::vector<HRUMapElement*> *p_vHRU,int substepcnt=1);
 
 //	~SpecialOutputClass();
-	void run(long me, long se,long tg,long mt,long jr,bool bInSubStepsLoop,int actSubStep);
+	void run(long me, long se, long tg, long mt, long jr, bool bInSubStepsLoop, int actSubStep);
+};
+
+class BalancesClass :
+	public teilmodellklasse
+{
+public:
+
+	double  **QBAS, // base flow, which is normally exfiltration form groundwater, i.e. GWEX in unsatzonmodel with ID = _river_exfiltration_ (weighed for no glacierized fractions of cells)
+			**QIFL, // interflow, QIgrid in unsatzonmodel, ID = _Interflow_ (weighed for no glacierized fractions of cells)
+			**QDIR, // direct runoff, QDgrid in unsatzonmodel , ID = _Direktabfluss_ (weighed for no glacierized fractions of cells)
+			**QICE, // runoff from ice areas on glacierized cells (weighed), QICE in snow model, ID = _melt_from_ice_
+			**QFIRN, // runoff from firn areas on glacierized cells (weighed), QFIRN in snow model, ID = _melt_from_firn_
+			**QSGL, // runoff from snow areas on glacierized cells (weighed), QSNOWGL in snowmodel, ID = _SnowMelt_onGlacier_
+			**ICE,  // ICE grid from snow model, used for weighing runoff from glacierized and unglacierized parts, ICE in snowmodel, ID = _GlacierizedCells_
+			**QTOT; // sum of all ov the above runoff grids, i.e. the result grid of this module
+
+	int   QTOTwritegrid;
+	int   qtotindex;
+	char* QTOTgridname;
+
+	virtual void ClearMemory();
+
+	BalancesClass(int& retvalue, wasim::mystream* Stream, TLastResults* LastResults, int maxLastResults,
+		double breitearg, double laengearg, double bezugsmeridianarg, char* bezeichnung,
+		char* steuername, int LogLevel, int progaus,
+		double p_min_to_int_end, int p_numsubb, int* p_listsubb,
+		gridinfotype* p_gridinfo,
+		int* p_zarray, statrecord* p_zone, firstlast* p_FirstLastCol,
+		int p_zonmax, int p_zonmaxwert,
+		int p_ncols, int p_nrows, int p_mpistartrow, int p_mpiendrow,
+		double p_xll, double p_yll,
+		double p_cellsize, double      p_nodata,
+		long mine, long ste, long tge, long mte, long jre, double p_timekorr,
+		LUSEtabletype* p_LUtable,
+		SOILtabletype* p_SOILtable,
+		MultiLayerLUSEType* p_MultiLayerLUTable,
+		bool WriteASCIIGrids, bool WriteDoubleGrids, bool WriteNetcdfGrids, char* DefaultInputDirectory, char* DefaultOutputDirectory,
+		long* v_mpiregioncnt, std::vector<mpihalo>* p_sendHalo, std::vector<mpihalo>* p_recvHalo,
+		int p_doSpinUp, bool p_routingmode, std::vector<HRUMapElement*>* p_vHRU, int substepcnt = 1, bool p_SectionNotFoundRethrow = false);
+
+	//	~BalancesClass ();
+	virtual void run(long me, long se, long tg, long mt, long jr);
 };
 
 typedef struct {

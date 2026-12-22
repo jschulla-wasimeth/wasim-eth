@@ -4991,10 +4991,17 @@ void schneemodellklasse::run2(long me,long se, long tg, long mt, long jr)
 				if (icevalue>1.0) icevalue = 1.0; // this is for compatibility with the old ice grid containing 1 for ice and 2 for firn. This sequence should still work for both versions. valid range now 0...1
 				else if (icevalue<0.0) icevalue = 0.0; // also for compatibility: the old ice grid contianed -9999 for non-iced cells
 
-				// all of the following statistics do not depend on glaciers, so the weight will be 1.0 by default (no icevalue-weighing is done for fractionally glacerized cells)
-				snowstor->wertzufuegen(i, j, zarray[(int)zn[i][j]], SSNOW[i][j] + SLIQ[i][j]);
-				qschnee->wertzufuegen(i, j, zarray[(int)zn[i][j]], QSNOW[i][j]);
+				// the following statistics depend on glaciers, so the weight will considered for partly glacierized cells (on 100% glacier cells, the values are 0). Glacierized fraction will be updated later when ICE grid is handled
+				// snowstor->wertzufuegen(i, j, zarray[(int)zn[i][j]], SSNOW[i][j] + SLIQ[i][j]);
+				snowstor->wertzufuegen(i, j, zarray[(int)zn[i][j]], SSNOW[i][j] + SLIQ[i][j], 1.0 - icevalue);
+				// qschnee->wertzufuegen(i, j, zarray[(int)zn[i][j]], QSNOW[i][j]);
+				qschnee->wertzufuegen(i, j, zarray[(int)zn[i][j]], QSNOW[i][j], 1.0 - icevalue);
+				
+				// qsnow_out->wertzufuegen(i, j, zarray[(int)zn[i][j]], QSNOW_OUT[i][j]);
 				qsnow_out->wertzufuegen(i, j, zarray[(int)zn[i][j]], QSNOW_OUT[i][j]);
+
+				// handled identically on and off glaciers
+				// i.e. all of the following statistics do not depend on glaciers, so the weight will be 1.0 by default (no icevalue-weighing is done for fractionally glacerized cells)
 				snowdays->wertzufuegen(i, j, zarray[(int)zn[i][j]], SNOWDAYS[i][j]);
 				snow_age->wertzufuegen(i, j, zarray[(int)zn[i][j]], SNOW_AGE[i][j]);
 				p_snow->wertzufuegen(i, j, zarray[(int)zn[i][j]], P_SNOW[i][j]);
@@ -5019,9 +5026,18 @@ void schneemodellklasse::run2(long me,long se, long tg, long mt, long jr)
 				{
 					snowstor2->wertzufuegen(i, j, zarray[(int)zn[i][j]], SSNOW[i][j] + SLIQ[i][j], 1.0 - icevalue);
 					snowstor2->wertzufuegen(i, j, zarray[(int)zn[i][j]], 0.0, icevalue);
+
+					// new 2026-11-29: since above we excluded SSNO, SLIQ and QSNO from the glacierized fraction of a cell, the values are now taken from the glacierized fractions, 
+					// but for the *GL components (that may differ from the unglacierized parts because of other melt methiods and snow redistribution)
+					snowstor->wertzufuegen(i, j, zarray[(int)zn[i][j]], SSNOWGL[i][j] + SLIQGL[i][j], icevalue);
+					qschnee->wertzufuegen(i, j, zarray[(int)zn[i][j]], QSNOWGL[i][j], icevalue);
+
 					if (icevalue>0.0)
 					{
+						// if there is snow on firn, the snow melt should be routed in the firn storage first (which has much larger storage coefficients), so the snow melt will be added to the firn-runoff with weight 1.0 when firn is there and with weight 0.0 when no firn is there.
+						// to keep the balance, it will accordingly not be added to the qsnowonglac statistics when there is still firn (1-weight), but only when there is no firn
 						double snowOnFirnWeight = (FIRN1[i][j]>0) ? 1.0 : 0.0;
+
 						// for the glacierized part -- only the glacerized fraction is important
 						//						qfirn->wertzufuegen(i,j,zarray_routing[(int)zn_routing[i][j]],QFIRN[i][j]+QSNOW[i][j]*icevalue); // icevalue fraction for QFIRN is already accounted for since melt rates were calculated using a icevalue factor
 
@@ -5506,8 +5522,8 @@ void schneemodellklasse::run2(long me,long se, long tg, long mt, long jr)
 	writegridtofile(p_snowindex);
 	writegridtofile(p_rainindex);
 	writegridtofile(albedoindex);
-	writegridtofile(qsnowindex);
-	writegridtofile(qsnow_outindex);
+	writegridtofile(qsnowindex, 1, false, ICE, false);
+	writegridtofile(qsnow_outindex, 1, false, ICE, false);
 
 	// new snowmodel extensions (Warscher 2013)
 	if ((methode == 6) || (methode == 7) || (methode == 8) || (methode == 9) || (methode == 12) || (methode == 14)) // slides
@@ -5526,17 +5542,17 @@ void schneemodellklasse::run2(long me,long se, long tg, long mt, long jr)
 
 	if (ICE)
 	{
-		writegridtofile(qfirnindex);
-		writegridtofile(qiceindex);
+		writegridtofile(qfirnindex, 1, false, ICE, true);
+		writegridtofile(qiceindex, 1, false, ICE, true);
 		if (glacmethode>10)
 		{
 			writestacktofile(firnindex); // this is a stack! (WE for each layer of the firn grid)
 			writegridtofile(gmbindex);  // glacier mass balance
 			writegridtofile(gmboindex); // glacier mass balance for the last Voluma-Area-Modelling time (usually October 1st)
-			writegridtofile(ssnowglindex); // solid snow storage for glacierized cell fractions
-			writegridtofile(sliqglindex); // liquid snow storage for glacierized cell fractions
-			writegridtofile(sstoglindex); // total snow storage for glacierized cell fractions
-			writegridtofile(qsnowglindex); // total snow storage for glacierized cell fractions
+			writegridtofile(ssnowglindex, 1, false, ICE, true); // solid snow storage for glacierized cell fractions
+			writegridtofile(sliqglindex, 1, false, ICE, true); // liquid snow storage for glacierized cell fractions
+			writegridtofile(sstoglindex, 1, false, ICE, true); // total snow storage for glacierized cell fractions
+			writegridtofile(qsnowglindex, 1, false, ICE, true); // total snow storage for glacierized cell fractions
 			if ((methode == 5) || (methode == 6) || (methode == 7) || (methode == 11)) // Enbal
 			{
 				writegridtofile(surftempglindex); // total snow storage for glacierized cell fractions

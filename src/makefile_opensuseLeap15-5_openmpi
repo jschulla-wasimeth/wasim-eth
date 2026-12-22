@@ -1,9 +1,9 @@
 GCC_MPI=g++ -std=c++0x  -mtune=native -march=native -O3 -D OMPI_SKIP_MPICXX -D LINUX64 -D _MPI -I/usr/lib64/mpi/gcc/openmpi/include -L/usr/lib64/mpi/gcc/openmpi/lib64 -D _OMP3 -D _NETCDF -D USE_NETCDF4 -I./netcdfcpp
 BINPATH=./
 DISTRO=opensuseLeap15-5
-VERSIONU=11-01-01-x86-64-pc-linux-$(DISTRO)
+VERSIONU=11-03-00-x86-64-pc-linux-$(DISTRO)
 SRC=modapuzr.cc wasimuzr.cc abfluss.cc cspline.cc defltuzr.cc etpetr.cc expokorr.cc gwflow.cc interzep.cc irrigate.cc snow_canopy.cc \
-meteoint.cc modefuzr.cc parser.cc siltingup.cc snowmod.cc stringp.cc surfrout.cc teilmod.cc unsatzon.cc wsstream.cc gifreader.cc dataassim.cc \
+meteoint.cc modefuzr.cc parser.cc siltingup.cc snowmod.cc stringp.cc surfrout.cc teilmod.cc unsatzon.cc wsstream.cc gifreader.cc dataassim.cc balances.cc \
 netcdfhlp.cc netcdfcpp/ncAtt.cc netcdfcpp/ncByte.cc netcdfcpp/ncChar.cc netcdfcpp/ncCheck.cc netcdfcpp/ncCompoundType.cc \
 netcdfcpp/ncDim.cc netcdfcpp/ncDouble.cc netcdfcpp/ncEnumType.cc netcdfcpp/ncException.cc netcdfcpp/ncFile.cc netcdfcpp/ncFloat.cc \
 netcdfcpp/ncGroup.cc netcdfcpp/ncGroupAtt.cc netcdfcpp/ncInt.cc netcdfcpp/ncInt64.cc netcdfcpp/ncOpaqueType.cc netcdfcpp/ncShort.cc \
