@@ -1,4 +1,4 @@
-/*   $Revision: 48 $ 
+﻿/*   $Revision: 48 $ 
 $Date: 15.09.10 1:07 $  */
 /*
 (c) 1995-2007 by Joerg Schulla
@@ -178,7 +178,7 @@ void zonalstatistic::init()
 */
 	if (code>0)
 	{
-		cnt++; /* Statistik fuer cnt intervalle addiert, wenn 2. bis 4 Stelle von code > 001 */
+		cnt++; /* Statistics for 'cnt' intervals are added if the 2nd through 4th digits of 'code' are > 001 */
 		for (i=0;i<=zonmax;i++)
 		{
 			zone[i].n  = 0.0;
@@ -203,7 +203,7 @@ void zonesum(statrecord const *in, statrecord *inout, int *len, const MPI_Dataty
 #endif
 
 void zonalstatistic::calc_and_done(long jahr,long monat,long tag,long stunde,long minute,int gather)
-/* Schreibt die zonalen Ergebnisse in die Statistikdateien, Dezimalstellen p */
+/* Writes the zonal results to the statistics files, with p decimal places */
 {
 	int    i;
 	double gesamtmittel;
@@ -284,7 +284,7 @@ void zonalstatistic::calc_and_done(long jahr,long monat,long tag,long stunde,lon
 				MPI_Type_free(&zonevectortype);
 
 			} else if (gathermethod==3) {
-				// Version ohne Reduce, aber mit send/Recv Funktion f�r Summenbildung, alle Zonen zusammen in langen Speicherbl�cken
+				// Version without Reduce, but using send/recv functions for summation; all zones are grouped together in long memory blocks
 				double *n1,*sx1,*relcellsum1;
 				double *ntot,*sxtot,*relcellsumtot;
 
@@ -350,7 +350,7 @@ void zonalstatistic::calc_and_done(long jahr,long monat,long tag,long stunde,lon
 				delete[] sxtot;
 				delete[] relcellsumtot;
 			} else if (gathermethod==4) {
-				// Version ohne Reduce, aber mit send/Recv Funktion f�r Summenbildung, alle Zonen zusammen in langen Speicherbl�cken
+				// Version without Reduce, but using send/recv functions for summation; all zones are grouped together in long memory blocks
 				double *n1,*sx1,*relcellsum1;
 				double *ntot,*sxtot,*relcellsumtot;
 
@@ -423,14 +423,14 @@ void zonalstatistic::calc_and_done(long jahr,long monat,long tag,long stunde,lon
 			if (intervalle>1)
 			for (i=0;i<=zonmax;i++)
 			{
-				zone[i].sx+=sumsum[i]; /* updateing fuer laufende Summen ueber mehrere Intervalle */
+				zone[i].sx+=sumsum[i]; /* updating for running totals across multiple intervals */
 				if ((code==1)||(code==2)||(code==5))
 				{
-					zone[i].n+=sumn[i]; /* wenn Mittelwerte gebildet werden und nicht Summen ueber mehrere Intervalle, muss n von 1 an gezaehlt werden */
+					zone[i].n+=sumn[i]; /* if mean values ​​are calculated rather than sums over multiple intervals, n must be counted starting from 1 */
 					zone[i].RelCellSum+=sumRelCellSum[i];
 				}
 			}
-			gesamtmittel=0; /* Gebietsmittelwert fuer ein einzelnes Intervall */
+			gesamtmittel=0; /* Regional mean value for a single interval */
 			if (cnt==intervalle)
 			{
 				wertcnt=0;
@@ -450,11 +450,11 @@ void zonalstatistic::calc_and_done(long jahr,long monat,long tag,long stunde,lon
 			gesamtRelCelSum = 0;
 			for (i=1;i<=zonmax;i++)
 			{
-				/* sollen die Zonenmittelwerte jeweils ueber mehrere Intervalle adiert werden,
-			so wird das durch die jeweils am Beginn eines Intervalles erfolgende Nullsetzen
-			des n-Zaehlers im Zonenrecord beruecksichtigt. Bei Mittelwertbildung ueber
-			mehrere Intervalle wird zone[i].n nicht auf 0 gesetzt, das erfolgt erst nach
-			dem Schreiben nach der entsprechenden Anzahl Intervallen */
+				/* If zone mean values ​​are to be aggregated over multiple intervals,
+				   this is handled by resetting the 'n' counter in the zone record to zero
+				   at the beginning of each interval. When calculating a mean value across
+				   several intervals, 'zone[i].n' is not set to 0; this only occurs after the
+				   data has been written out, once the specified number of intervals has elapsed. */
 
 				//      if (zone[i].n>0) mittelwert=zone[i].sx/zone[i].n; else mittelwert = 0;
 				if (zone[i].n>0) mittelwert = zone[i].sx/zone[i].RelCellSum; else mittelwert = 0;
@@ -511,14 +511,14 @@ void zonalstatistic::calc_and_done(long jahr,long monat,long tag,long stunde,lon
 				sumRelCellSum[i] = zone[i].RelCellSum;
 			}
 
-			/* nach festgelegter Zanhl von Intervallen werden Summen oder Mittelwerte rausgeschrieben.
-		Wenn der Code = 1 oder 2 war, dann ist in der Initialisierung pro Zeitintervall zone[].n
-		auf 0 gesetzt worden, so dass zone[].sx/zone[].n immer den Mittelwert fuer das gesamte Teil-
-		gebiet der Summen der Werte bis zum aktuellen Intervall enthaelt.
-		Ist Code = oder 4, so enthaelt zone[].n immer die Anzahl der Zellen des Teil-Gebietes mal Anzahl
-		bisher durchlaufener Intervalle, so dass zone[].sx/zone[].n immer den fortlaufenden Mittelwert
-		fuer das Teilgebiet enthaelt, gesamtmittel also den fortlaufenden Gesamtmittelwert fuer das
-		Gesamtgebiet */
+			/* After a specified number of intervals, sums or mean values ​​are written out.
+					If the code is 1 or 2, then during initialization, zone[].n was set to 0 for each time interval;
+					consequently, zone[].sx/zone[].n always represents the mean value for the entire sub-region,
+					based on the sum of values ​​accumulated up to the current interval.
+					If the code is 3 or 4, then zone[].n represents the number of cells in the sub-region
+					multiplied by the number of intervals processed so far; thus, zone[].sx/zone[].n
+					always provides the running mean for the sub-region, while the overall mean
+					represents the running mean for the entire region. */
 			if (cnt==intervalle)
 			{
 				wertcnt++;
@@ -542,7 +542,7 @@ void zonalstatistic::calc_and_done(long jahr,long monat,long tag,long stunde,lon
 
 int zonalstatistic::schreibzonenwerte(const char *titel,const char *instanzname,TLastResults *LastResults,int maxLastResults)
 {
-	/* schreibt in die zonestat-Datei den Dateikopf (Reihenfolge der Zonen anhand ihrer Werte) */
+	/* writes the file header to the zonestat file (ordering the zones based on their values) */
 	int i;
 	int lastresultsindex;
 
@@ -565,7 +565,7 @@ int zonalstatistic::schreibzonenwerte(const char *titel,const char *instanzname,
 		signal(SIGBREAK,SIG_IGN);
 #endif
 		//    (*WSstream) << "Ctrl-C disabled (writing file headers..) ");
-		/* Schreiben der Zonenfolge fuer die Statistikdatei */
+		/* Writing the zone sequence to the statistics file */
 		fileopen("wt");
 		for (i=0;((LastResults[i].wert)&&(i<maxLastResults));i++); // get the first free index of the results-array
 		if ((i<=maxLastResults-1)&&(!LastResults[i].wert)) 
@@ -582,7 +582,7 @@ int zonalstatistic::schreibzonenwerte(const char *titel,const char *instanzname,
 		sprintf(lastresults.Name,"%s_submodel:%s",titel,instanzname); // print the name also into the LastResults-array
 		fprintf(zonestat,"YY\tMM\tDD\tHH");
 		if (useMinutes) fprintf(zonestat, "\tmm");
-		if ((code==2)||(code==4))  /* alle Teilgebiete werden beruecksichtigt */
+		if ((code==2)||(code==4))  /* all subfields are taken into account */
 		{
 			for (i=1;i<=zonmax;i++)
 			{
@@ -592,7 +592,7 @@ int zonalstatistic::schreibzonenwerte(const char *titel,const char *instanzname,
 				lastresults.ZoneCodes[i]=(double)zone[i].zonenwert;
 			}
 		}
-		if ((code==5)||(code==6))  /* nur eine definierte Auswahl */
+		if ((code==5)||(code==6))  /* only a defined selection */
 		{
 			for (i=1;(i<=numsubb)&&(i<=zonmax);i++)  
 			{
@@ -612,7 +612,7 @@ int zonalstatistic::schreibzonenwerte(const char *titel,const char *instanzname,
 
 		fprintf(zonestat,"YY\tMM\tDD\tHH");
 		if (useMinutes) fprintf(zonestat, "\tmm");
-		if ((code==2)||(code==4))  /* alle Teilgebiete werden beruecksichtigt */
+		if ((code==2)||(code==4))  /* all subfields are taken into account */
 		{
 			for (i=1;i<=zonmax;i++)  
 			{
@@ -622,7 +622,7 @@ int zonalstatistic::schreibzonenwerte(const char *titel,const char *instanzname,
 				lastresults.ZoneCodes[i]=(double)zone[i].zonenwert;
 			}
 		}
-		if ((code==5)||(code==6))  /* nur eine definierte Auswahl */
+		if ((code==5)||(code==6))  /* only a defined selection */
 		{
 			for (i=1;(i<=numsubb)&&(i<=zonmax);i++)  
 			{
@@ -708,10 +708,10 @@ zonestat(0),mittelwert(0),cnt(0),gesamtsumme(0),zarray(0),useMinutes(false)
 			numsubb     = p_numsubb;
 			if (numsubb > zonmax) numsubb=zonmax; /* no more zones are allowed for the output-list than are defined in the zonegrid */
 			listsubb    = p_listsubb;
-			gesamtsumme = 0.0;  /* Summe der pro Intervall errechneten Gebietsmittelwerte fuer cnt Intervalle */
-			cnt         = 0;    /* haelt die Anzahl der abgelaufenen Intervalle zur Mittelbildung fest */
+			gesamtsumme = 0.0;  /* Sum of the regional mean values ​​calculated per interval, for cnt intervals */
+			cnt         = 0;    /* keeps track of the number of elapsed intervals used for calculating the average */
 			this->useMinutes = useMinutes;
-			// construct filename when a default output d�r was given
+			// construct filename when a default output dîr was given
 			if (DefaultOutputDirectory)
 			{
 				bool bIsComplete=false;
@@ -751,7 +751,7 @@ zonestat(0),mittelwert(0),cnt(0),gesamtsumme(0),zarray(0),useMinutes(false)
 				}
 				for (int j=1;j<=numsubb;j++)
 				{
-					// suchen des zone[x].zonenwertes, der dem listsubb-EIntrag entspricht
+					// searching for the zone[x].zonenwert that corresponds to the listsubb entry
 					for (int k=j;k<=zonmax;k++)
 					{
 						if ((int)zone[k].zonenwert==listsubb[j])
@@ -837,8 +837,8 @@ zonestat(0),mittelwert(0),cnt(0),gesamtsumme(0),zarray(0),useMinutes(false)
 				zone[i].sx         = 0.0;
 				zone[i].RelCellSum = 0.0;
 			}
-			if (intervalle>1) /* Reservieren von Speicher zum Zwischenspeichern der Ergebnisse der STatistik,
-						wenn Ergebnisse ueber mehrere Intervalle gemittelt oder summiert werden sollen */
+			if (intervalle>1) /* Allocating memory for buffering statistics results,
+						in cases where results are to be averaged or summed over multiple intervals */
 			{
 				if ((sumsum = (double*)calloc(zonmax+1,sizeof(double)))==NULL)
 				{
@@ -907,10 +907,9 @@ void zonalstatistic::ClearMemory()
 	}
 }
 
-/* ~~~~~~~~~~~~~~~~~~ Ende der Routinen fuer Statistikfiles ~~~~~~~~~~~~~~~ */
+/* ~~~~~~~~~~~~~~~~~~ End of routines for statistics files ~~~~~~~~~~~~~~~ */
 
-/* ~~~~~~~~~~~~~~~~~~ Routinen fuer Abflussrouting : abgeleitet von normaler zonalstatistik ~~~~~~~~~~~~~~~ */
-
+/* ~~~~~~~~~~~~~~~~~~ Routines for flow routing: derived from standard zonal statistics ~~~~~~~~~~~~~~~ */
 routstatistic::routstatistic(int &retvalue,wasim::mystream *Stream,TLastResults *LastResults,
 int maxLastResults,double **p_RelCellArea,int p_nrows,int p_ncols,
 statrecord **p_zone,double *p_abfrel,int p_zonmax,int p_code,int p_prec,
@@ -978,7 +977,7 @@ abfrel(0)
 }
 
 void routstatistic::calc_and_done(long jahr,long monat,long tag,long stunde,long minute)
-/* Schreibt die zonalen Ergebnisse in die Statistikdateien, Dezimalstellen p */
+/* Writes the zonal results to the statistics files, with p decimal places */
 {
 	int i;
 	/* code==0:    keine Ausgabe
@@ -1019,11 +1018,11 @@ void routstatistic::calc_and_done(long jahr,long monat,long tag,long stunde,long
 
 			for (i=1;i<=zonmax;i++)
 			{
-				/* sollen die Zonenmittelwerte jeweils ueber mehrere Intervalle addiert werden,
-		so wird das durch die jeweils am Beginn eines Intervalles erfolgende Nullsetzen
-		des n-Zaehlers im Zonenrecord beruecksichtigt (in zonalstatistic::init()).
-		Bei Mittelwertbildung ueber mehrere Intervalle wird zone[i].n nicht auf 0 gesetzt,
-		das erfolgt erst nach dem Schreiben nach der entsprechenden Anzahl Intervallen */
+				/* If zone mean values ​​are to be accumulated over multiple intervals,
+				   this is handled by resetting the 'n' counter in the zone record to zero
+				   at the beginning of each interval (within zonalstatistic::init()).
+				   When calculating a mean value across several intervals, 'zone[i].n' is not
+				   reset to 0; this only occurs after the data has been written out,  following the specified number of intervals. */
 
 				//        if (zone[i].n>0) mittelwert=(zone[i].sx/zone[i].n)*(zone[i].n/zone[i].RelCellSum); else mittelwert = 0.0;
 				if (zone[i].n>0) mittelwert=(zone[i].sx/zone[i].n)*(zone[i].n/zone[i].RelCellSum); else mittelwert = 0.0;
@@ -1053,7 +1052,7 @@ void routstatistic::calc_and_done(long jahr,long monat,long tag,long stunde,long
 				//              }
 			}
 
-			/* jetzt koennen alle Statistikregister auf 0 gesetzt werden */
+			/* all statistics registers can now be set to 0 */
 			if (intervalle>1)
 			for (i=0;i<=zonmax;i++)
 			{
@@ -1079,7 +1078,7 @@ void routstatistic::calc_and_done(long jahr,long monat,long tag,long stunde,long
 
 int routstatistic::schreibzonenwerte(const char *titel,const char *instanzname,TLastResults *LastResults,int maxLastResults)
 {
-	/* schreibt in die zonestat-Datei den Dateikopf (Reihenfolge der Zonen anhand ihrer Werte) */
+	/* writes the file header to the zonestat file (ordering the zones based on their values) */
 	int i;
 	int lastresultsindex;
 	/* code==0:    keine Ausgabe
@@ -1096,7 +1095,7 @@ int routstatistic::schreibzonenwerte(const char *titel,const char *instanzname,T
 		signal(SIGBREAK,SIG_IGN);
 #endif
 		//    (*WSstream) << "Ctrl-C disabled (writing file headers..) ");
-		/* Schreiben der Zonenfolge fuer die Statistikdatei */
+		/* Writing the zone sequence to the statistics file */
 		fileopen("wt");
 		for (i=0;((LastResults[i].wert)&&(i<maxLastResults));i++); // get the first free index of the results-array
 		if ((i<=maxLastResults-1)&&(!LastResults[i].wert)) 
@@ -1117,7 +1116,7 @@ int routstatistic::schreibzonenwerte(const char *titel,const char *instanzname,T
 		}
 #ifdef ASGI
 
-		/* Unter ASGI wird zuerst der Titel, dann die TEZ ohne "" erwartet */
+		/* Under ASGI, the title is expected first, followed by the TEZ (without "") */
 		fprintf(zonestat,"%s_submodel:%s\n",titel,instanzname);
 		sprintf(lastresults.Name,"%s_submodel:%s",titel,instanzname); // print the name also into the LastResults-array
 		fprintf(zonestat,"YY\tMM\tDD\tHH");
@@ -1226,19 +1225,19 @@ void routstatistic::Rsquare(Tstatist **p_eff,Tstatist **p_leff)
 		//    (*WSstream) << "Ctrl-C disabled (writing r-squares..) ");
 		fileopen("a+");
 		fprintf(zonestat,"----------------------\n");
-		/* zunaechst lineares rsquare */
+		/* first linear rsquare */
 		for (i=0;i<=20;i++)
 		{
 			if (i!=10) fprintf(zonestat,"lin. R-square\t%d",i-10); else fprintf(zonestat,"LIN. R-SQUARE\t%d",i-10);
 			wertcnt=0;
 			for (j=1;j<=zonmax;j++)
 			{
-				/* Streuung der gemessenen Daten */
+				/* Dispersion of the measured data */
 				if (p_eff[i][j].ngem > 2)
 				oristreu =  (p_eff[i][j].sx2gem  - (p_eff[i][j].sxgem  * p_eff[i][j].sxgem  ) / p_eff[i][j].ngem ) / (p_eff[i][j].ngem-1 );
 				else
 				oristreu=0.0;
-				/* Streuung der berechneten Residuen */
+				/* Dispersion of the calculated residuals */
 				if (p_eff[i][j].ndiff > 2)
 				mittelwert=(p_eff[i][j].sx2diff) / (p_eff[i][j].ndiff-1);
 				else
@@ -1266,19 +1265,19 @@ void routstatistic::Rsquare(Tstatist **p_eff,Tstatist **p_leff)
 			fprintf(zonestat,"\n");
 		}
 		fprintf(zonestat,"----------------------\n");
-		/* nun logarithmisches rsquare */
+		/* now logarithmic R-squared */
 		for (i=0;i<=20;i++)
 		{
 			if (i!=10) fprintf(zonestat,"log. R-square\t%d",i-10); else fprintf(zonestat,"LOG. R-SQUARE\t%d",i-10);
 			wertcnt=0;
 			for (j=1;j<=zonmax;j++)
 			{
-				/* Streuung der gemessenen Daten */
+				/* Dispersion of the measured data */
 				if (p_leff[i][j].ngem > 2)
 				oristreu =  (p_leff[i][j].sx2gem  - (p_leff[i][j].sxgem  * p_leff[i][j].sxgem  ) / p_leff[i][j].ngem ) / (p_leff[i][j].ngem-1 );
 				else
 				oristreu=0.0;
-				/* Streuung der berechneten Residuen */
+				/* Dispersion of the calculated residuals */
 				if (p_leff[i][j].ndiff > 2)
 				mittelwert=(p_leff[i][j].sx2diff) / (p_leff[i][j].ndiff-1);
 				else
@@ -1304,7 +1303,7 @@ void routstatistic::Rsquare(Tstatist **p_eff,Tstatist **p_leff)
 			fprintf(zonestat,"\n");
 		}
 		fprintf(zonestat,"----------------------\n");
-		/* jetzt lineare EV (Erklaerte Varianz) */
+		/* now linear EV (explained variance) */
 		for (i=0;i<=20;i++)
 		{
 #if defined _ENGLISH_
@@ -1315,12 +1314,12 @@ void routstatistic::Rsquare(Tstatist **p_eff,Tstatist **p_leff)
 			wertcnt=0;
 			for (j=1;j<=zonmax;j++)
 			{
-				/* Streuung der gemessenen Daten */
+				/* Dispersion of the measured data */
 				if (p_eff[i][j].ngem > 2)
 				oristreu =  (p_eff[i][j].sx2gem  - (p_eff[i][j].sxgem  * p_eff[i][j].sxgem  ) / p_eff[i][j].ngem ) / (p_eff[i][j].ngem-1 );
 				else
 				oristreu=0.0;
-				/* Streuung der berechneten Residuen jeweils um den mittleren Fehler bereinigt (Verschiebung) */
+				/* Dispersion of the calculated residuals, each adjusted for the mean error (shifted) */
 				if (p_eff[i][j].ndiff > 2)
 				{
 					mittelwert =(p_eff[i][j].sx2diff - (p_eff[i][j].sxdiff * p_eff[i][j].sxdiff ) / p_eff[i][j].ndiff) / (p_eff[i][j].ndiff-1);
@@ -1353,7 +1352,7 @@ void routstatistic::Rsquare(Tstatist **p_eff,Tstatist **p_leff)
 			fprintf(zonestat,"\n");
 		}
 		fprintf(zonestat,"----------------------\n");
-		/* nun logarithmisches EV */
+		/* now logarithmic EV */
 		for (i=0;i<=20;i++)
 		{
 #if defined _ENGLISH_
@@ -1364,12 +1363,12 @@ void routstatistic::Rsquare(Tstatist **p_eff,Tstatist **p_leff)
 			wertcnt=0;
 			for (j=1;j<=zonmax;j++)
 			{
-				/* Streuung der gemessenen Daten */
+				/* Dispersion of the measured data */
 				if (p_leff[i][j].ngem > 2)
 				oristreu =  (p_leff[i][j].sx2gem  - (p_leff[i][j].sxgem  * p_leff[i][j].sxgem  ) / p_leff[i][j].ngem ) / (p_leff[i][j].ngem-1 );
 				else
 				oristreu=0.0;
-				/* Streuung der berechneten Residuen jeweils um den mittleren Fehler vermindert*/
+				/* Dispersion of the calculated residuals, each reduced by the mean error */
 				if (p_leff[i][j].ndiff > 2)
 				mittelwert=(p_leff[i][j].sx2diff - (p_leff[i][j].sxdiff * p_leff[i][j].sxdiff ) / p_leff[i][j].ndiff) / (p_leff[i][j].ndiff-1);
 				else
@@ -1847,14 +1846,14 @@ void memory_handling::free_drei_d_matrix(double ***m, long nrl, long nrh, long n
 	{
 		if (m[i])
 		{
-			free(m[i][0]); /* Freigeben des Speichers auf die einzelnen Saeulen in den Gridzeilen */
+			free(m[i][0]); /* Allocating memory to the individual columns within the grid rows */
 		}
-		free(m[i]); /* Freigeben des Speichers auf die Zeilen */
+		free(m[i]); /* Deallocate memory for the rows */
 	}
 	// free memory for row 0 if MPI reinfiltration was active
 	if (m[0] != NULL) free(m[0]);
 
-	/* Freigeben des Speichers auf das Pointerarray */
+	/* Deallocate the memory for the pointer array */
 	if (m) free(m); m=NULL;
 }
 
@@ -2164,9 +2163,9 @@ void modelobject::readgridfromfile(char *dateiname, double ***p_grid, int fillmi
 			zz[6] = nodata;
 		}
 
-		/* Bevor diese Routine aufgerufen werden kann, muessen die Werte
-	der Gridbeschreibenden Daten bekannt sein (werden als Parameter an den
-	Constructor uebergeben */
+		/* Before this routine can be called, the values ​
+		​of the data describing the grid must be known 
+		(they are passed as parameters to the constructor) */
 
 		//ARNOLD2006: Round xll, yll to next integer
 		if (floor(zz[3]) != zz[3])
@@ -3682,7 +3681,7 @@ void modelobject::MPIGatherGridWithMask(int idx,int maskidx,long *CellsPerRank,d
 				counter[r]=0;
 			}
 
-			for (int i=1;i<=nrows;i++)
+			for (int  i=1;i<=nrows;i++)
 			{
 				for (int j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
 				{
@@ -3885,7 +3884,7 @@ void modelobject::printgridfile(char *dateiname, double **grid, bool bTextMode, 
 
 			if (!doublemode)
 			{
-				for (int i = 1; i <= 12; i++)
+				for (size_t i = 1; i <= 12; i++)
 				{
 					float v = zz[i];
 					if ((fwrite(&v, sizeof(float), 1, datei)) != 1) writeerror(completedname, 18);
@@ -3907,7 +3906,7 @@ void modelobject::printgridfile(char *dateiname, double **grid, bool bTextMode, 
 			{
 				drow = new double[ncols + 1];
 			}
-			for (i = 1; i <= nrows; i++)
+			for (int i = 1; i <= nrows; i++)
 			{
 				if (grid[i]) // when writing MPI grids per instance, statistic can be evaluated for valid rows only
 				{
@@ -3916,13 +3915,13 @@ void modelobject::printgridfile(char *dateiname, double **grid, bool bTextMode, 
 					{
 						//      for (j=FirstLastCol[i].Last+1;j<=ncols;j++) grid[i][j]=nodata;
 						if (RelCellArea != NULL)
-							for (j = FirstLastCol[i].First; j <= FirstLastCol[i].Last; j++) addstat(grid[i][j], RelCellArea[i][j]);
+							for (int j = FirstLastCol[i].First; j <= FirstLastCol[i].Last; j++) addstat(grid[i][j], RelCellArea[i][j]);
 						else
-							for (j = FirstLastCol[i].First; j <= FirstLastCol[i].Last; j++) addstat(grid[i][j], 1.0);
+							for (int j = FirstLastCol[i].First; j <= FirstLastCol[i].Last; j++) addstat(grid[i][j], 1.0);
 					}
 					else
 					{
-						for (j = 1; j <= ncols; j++)
+						for (int j = 1; j <= ncols; j++)
 						{
 							addstat(grid[i][j], 1.0);
 						}
@@ -3932,7 +3931,7 @@ void modelobject::printgridfile(char *dateiname, double **grid, bool bTextMode, 
 				{
 					if (grid[i])
 					{
-						for (j = 1; j <= ncols; j++)
+						for (size_t j = 1; j <= ncols; j++)
 						{
 							row[j] = (float)grid[i][j];
 						}
@@ -3940,7 +3939,7 @@ void modelobject::printgridfile(char *dateiname, double **grid, bool bTextMode, 
 					}
 					else
 					{
-						for (j = 1; j <= ncols; j++)
+						for (size_t j = 1; j <= ncols; j++)
 						{
 							row[j] = nodata;
 						}
@@ -3955,7 +3954,7 @@ void modelobject::printgridfile(char *dateiname, double **grid, bool bTextMode, 
 					}
 					else
 					{
-						for (j = 1; j <= ncols; j++)
+						for (size_t j = 1; j <= ncols; j++)
 						{
 							drow[j] = nodata;
 						}
@@ -4011,13 +4010,13 @@ void modelobject::printgridfile(char *dateiname, double **grid, bool bTextMode, 
 				"cellsize\t%lf\n"
 				"nodata_value\t%lf\n", ncols, nrows, xll, yll, cellsize, nodata) < 0) writeerror(completedname, 18);
 
-			for (i = 1; i <= nrows; i++)
+			for (size_t i = 1; i <= nrows; i++)
 			{
 				if (grid[i])
 				{
 					//if (mpi_rank==0)
 					//cout << "writing " << completedname<< "row " << i << "in rank " << mpi_rank << "from " << grid[i] << endl;
-					for (j = 1; j <= ncols; j++)
+					for (size_t j = 1; j <= ncols; j++)
 					{
 						if (fprintf(datei, "%g", grid[i][j]) < 0)  writeerror(completedname, 18);
 						if (j < ncols) fprintf(datei, "\t");
@@ -4027,7 +4026,7 @@ void modelobject::printgridfile(char *dateiname, double **grid, bool bTextMode, 
 				{
 					//if (mpi_rank == 0)
 					//cout << "writing " << completedname << " with nodata row " << i << "in rank " << mpi_rank << "from " << grid[i] << endl;
-					for (j = 1; j <= ncols; j++)
+					for (size_t j = 1; j <= ncols; j++)
 					{
 						if (fprintf(datei, "-9999") < 0)  writeerror(completedname, 18);
 						if (j < ncols) fprintf(datei, "\t");
@@ -4060,10 +4059,10 @@ void modelobject::printgridfile(char *dateiname, double **grid, bool bTextMode, 
         double *latbuf, *lonbuf;
         
         if(gridinfo[1].has_latgrid_) {
-            latbuf = new double[(ncols)*(nrows)];
-            int count = 0;
-            for (j=1; j<=ncols; j++) {
-				for (i = 1; i <= nrows; i++) {
+            latbuf = new double[(size_t)ncols*nrows];
+			size_t  count = 0;
+            for (size_t j=1; j<=ncols; j++) {
+				for (size_t i = 1; i <= nrows; i++) {
 						latbuf[count] = (gridinfo[gridinfo[1].latgrid_index_].pointer[i]) ? gridinfo[gridinfo[1].latgrid_index_].pointer[i][j] : nodata;
                     count++;
                 }
@@ -4072,10 +4071,10 @@ void modelobject::printgridfile(char *dateiname, double **grid, bool bTextMode, 
         }
         
         if(gridinfo[1].has_longrid_) {
-            lonbuf = new double[(ncols)*(nrows)];
-            int count = 0;
-			for (j = 1; j <= ncols; j++) {
-				for (i = 1; i <= nrows; i++) {
+            lonbuf = new double[(size_t)ncols*nrows];
+			size_t  count = 0;
+			for (size_t j = 1; j <= ncols; j++) {
+				for (size_t i = 1; i <= nrows; i++) {
 					lonbuf[count] = (gridinfo[gridinfo[1].longrid_index_].pointer[i])?gridinfo[gridinfo[1].longrid_index_].pointer[i][j]:nodata;
                     count++;
                 }
@@ -4086,10 +4085,10 @@ void modelobject::printgridfile(char *dateiname, double **grid, bool bTextMode, 
         // Since Wasim doesn't use row and column 0 of the array, we have to copy the data for netcdf
         if (doublemode) {
 
-            double *gridbuf = new double[(ncols)*(nrows)];
-            int count = 0;
-			for (j = 1; j <= ncols; j++) {
-				for (i = 1; i <= nrows; i++) {
+            double *gridbuf = new double[(size_t)ncols*nrows];
+			size_t  count = 0;
+			for (size_t j = 1; j <= ncols; j++) {
+				for (size_t i = 1; i <= nrows; i++) {
                     gridbuf[count] = (grid[i])?grid[i][j]:nodata;
                     count++;
                 }
@@ -4101,10 +4100,10 @@ void modelobject::printgridfile(char *dateiname, double **grid, bool bTextMode, 
             
         } else {
             
-            float *gridbuf = new float[(ncols)*(nrows)];
-            int count = 0;
-			for (j = 1; j <= ncols; j++) {
-				for (i = 1; i <= nrows; i++) {
+            float *gridbuf = new float[(size_t)ncols*nrows];
+			size_t  count = 0;
+			for (size_t j = 1; j <= ncols; j++) {
+				for (size_t i = 1; i <= nrows; i++) {
 					gridbuf[count] = (grid[i]) ? grid[i][j] : nodata;
                     count++;
                 }
@@ -4137,7 +4136,7 @@ void modelobject::printgridfile(char *dateiname, double **grid, bool bTextMode, 
 	SetSignalAbfangfunktion();
 }
 
-/*ueberladene Form fuer double **grids  */
+/* overloaded form for double **grids */
 void modelobject::printsummengridfile(char *dateiname, double **grid, bool bTextMode, bool bDoubleMode, bool WriteNetcdfGrids)
 {
 	FILE *datei;
@@ -4186,32 +4185,32 @@ void modelobject::printsummengridfile(char *dateiname, double **grid, bool bText
 			double *drow;
 			if (!bDoubleMode)
 			{
-				row = new float[ncols + 1];
+				row = new float[(size_t)(ncols + 1)];
 			}
 			else
 			{
-				drow = new double[ncols + 1];
+				drow = new double[(size_t)(ncols + 1)];
 			}
-			for (int i = 1; i <= nrows; i++)
+			for (size_t i = 1; i <= nrows; i++)
 			{
 				if (grid[i])
 				{
 					//    (*WSstream) << "firstlastcol: %d ... %d\n",FirstLastCol[i].First,FirstLastCol[i].Last);
-					for (j = 1; j < FirstLastCol[i].First; j++)
+					for (int j = 1; j < FirstLastCol[i].First; j++)
 					{
 						grid[i][j] = (double)nodata;
 					}
 					if (FirstLastCol[i].Last>0)
 					{
-						for (j = FirstLastCol[i].Last + 1; j <= ncols; j++) grid[i][j] = (double)nodata;
+						for (int j = FirstLastCol[i].Last + 1; j <= ncols; j++) grid[i][j] = (double)nodata;
 						if (RelCellArea != NULL)
-							for (j = FirstLastCol[i].First; j <= FirstLastCol[i].Last; j++) addstat((double)grid[i][j], RelCellArea[i][j]);
+							for (int j = FirstLastCol[i].First; j <= FirstLastCol[i].Last; j++) addstat((double)grid[i][j], RelCellArea[i][j]);
 						else
-							for (j = FirstLastCol[i].First; j <= FirstLastCol[i].Last; j++) addstat((double)grid[i][j], 1.0);
+							for (int j = FirstLastCol[i].First; j <= FirstLastCol[i].Last; j++) addstat((double)grid[i][j], 1.0);
 					}
 					else
 					{
-						for (j = 1; j <= ncols; j++)
+						for (int j = 1; j <= ncols; j++)
 						{
 							grid[i][j] = (double)nodata;
 							addstat(grid[i][j], 1.0);
@@ -4219,7 +4218,7 @@ void modelobject::printsummengridfile(char *dateiname, double **grid, bool bText
 					}
 					if (!bDoubleMode)
 					{
-						for (j = 1; j <= ncols; j++)
+						for (size_t j = 1; j <= ncols; j++)
 						{
 							row[j] = (float)grid[i][j];
 						}
@@ -4234,7 +4233,7 @@ void modelobject::printsummengridfile(char *dateiname, double **grid, bool bText
 				{
 					if (!bDoubleMode)
 					{
-						for (j = 1; j <= ncols; j++)
+						for (size_t j = 1; j <= ncols; j++)
 						{
 							row[j] = nodata;
 						}
@@ -4242,7 +4241,7 @@ void modelobject::printsummengridfile(char *dateiname, double **grid, bool bText
 					}
 					else
 					{
-						for (j = 1; j <= ncols; j++)
+						for (size_t j = 1; j <= ncols; j++)
 						{
 							drow[j] = nodata;
 						}
@@ -4299,23 +4298,23 @@ void modelobject::printsummengridfile(char *dateiname, double **grid, bool bText
 				"cellsize\t%lf\n"
 				"nodata_value\t%lf\n", ncols, nrows, xll, yll, cellsize, nodata) < 0) writeerror(completedname, 18);
 
-			for (i = 1; i <= nrows; i++)
+			for (int i = 1; i <= nrows; i++)
 			{
 				if (grid[i])
 				{
-					for (j = 1; j < FirstLastCol[i].First; j++) grid[i][j] = (double)nodata;
+					for (int j = 1; j < FirstLastCol[i].First; j++) grid[i][j] = (double)nodata;
 					if (FirstLastCol[i].Last>0)
 					{
-						for (j = FirstLastCol[i].Last + 1; j <= ncols; j++) grid[i][j] = (double)nodata;
+						for (int j = FirstLastCol[i].Last + 1; j <= ncols; j++) grid[i][j] = (double)nodata;
 					}
 					else
 					{
-						for (j = 1; j <= ncols; j++)
+						for (int j = 1; j <= ncols; j++)
 						{
 							grid[i][j] = (double)nodata;
 						}
 					}
-					for (j = 1; j <= ncols; j++)
+					for (int j = 1; j <= ncols; j++)
 					{
 						if (fprintf(datei, "%lg", grid[i][j]) < 0)  writeerror(completedname, 18);
 						if (j < ncols) fprintf(datei, "\t");
@@ -4324,7 +4323,7 @@ void modelobject::printsummengridfile(char *dateiname, double **grid, bool bText
 				}
 				else
 				{
-					for (j = 1; j <= ncols; j++)
+					for (int j = 1; j <= ncols; j++)
 					{
 						if (fprintf(datei, "%lg", nodata) < 0)  writeerror(completedname, 18);
 						if (j < ncols) fprintf(datei, "\t");
@@ -4355,10 +4354,10 @@ void modelobject::printsummengridfile(char *dateiname, double **grid, bool bText
         double *latbuf, *lonbuf;
         
         if(gridinfo[1].has_latgrid_) {
-            latbuf = new double[(ncols)*(nrows)];
-            int count = 0;
-			for (j = 1; j <= ncols; j++) {
-				for (i = 1; i <= nrows; i++) {
+            latbuf = new double[(size_t )ncols*nrows];
+			size_t  count = 0;
+			for (size_t j = 1; j <= ncols; j++) {
+				for (size_t i = 1; i <= nrows; i++) {
 					latbuf[count] = (gridinfo[gridinfo[1].latgrid_index_].pointer[i])?gridinfo[gridinfo[1].latgrid_index_].pointer[i][j]:nodata;
                     count++;
                 }
@@ -4367,10 +4366,10 @@ void modelobject::printsummengridfile(char *dateiname, double **grid, bool bText
         }
         
         if(gridinfo[1].has_longrid_) {
-            lonbuf = new double[(ncols)*(nrows)];
-            int count = 0;
-			for (j = 1; j <= ncols; j++) {
-				for (i = 1; i <= nrows; i++) {
+            lonbuf = new double[(size_t)ncols*nrows];
+			size_t  count = 0;
+			for (size_t j = 1; j <= ncols; j++) {
+				for (size_t i = 1; i <= nrows; i++) {
 					lonbuf[count] = (gridinfo[gridinfo[1].longrid_index_].pointer[i])?gridinfo[gridinfo[1].longrid_index_].pointer[i][j]:nodata;
                     count++;
                 }
@@ -4380,10 +4379,10 @@ void modelobject::printsummengridfile(char *dateiname, double **grid, bool bText
 
         // Since Wasim doesn't use row and column 0 of the array, we have to copy the data for netcdf
         if (bDoubleMode) {
-            double *gridbuf = new double[(ncols)*(nrows)];
-            int count = 0;
-			for (j = 1; j <= ncols; j++) {
-				for (i = 1; i <= nrows; i++) {
+            double *gridbuf = new double[(size_t)ncols*nrows];
+			size_t count = 0;
+			for (size_t j = 1; j <= ncols; j++) {
+				for (size_t i = 1; i <= nrows; i++) {
 					gridbuf[count] = (grid[i])?grid[i][j]:nodata;
                     count++;
                 }
@@ -4391,10 +4390,10 @@ void modelobject::printsummengridfile(char *dateiname, double **grid, bool bText
             netcdfOut->writeTimestep(true, gridbuf, NULL, completednamenetcdf, varname, nrows, ncols, nodata,cellsize);
             delete[] gridbuf;
         } else {
-            float *gridbuf = new float[(ncols)*(nrows)];
-            int count = 0;
-			for (j = 1; j <= ncols; j++) {
-				for (i = 1; i <= nrows; i++) {
+            float *gridbuf = new float[(size_t)ncols*nrows];
+			size_t count = 0;
+			for (size_t j = 1; j <= ncols; j++) {
+				for (size_t i = 1; i <= nrows; i++) {
 					gridbuf[count] = (grid[i])?grid[i][j]:nodata;
                     count++;
                 }
@@ -4447,31 +4446,31 @@ void modelobject::writegridtofile(int idx, int gather, bool doNotPrintAverageYet
 // double** weightmask = NULL, default=NULL: if provided, all cells of the grid to be written are multiplied by the matchig row/col value in the mask grid, according to the next parameter (inside=true: take the weight as is, inside = false: invert the weight by using 1-weight). Weights must be between 0...1
 // bool inside = false, default=false: if inside = true: use the weights from the weight grid as they are, if set to false, use weights as 1 - weight_grid_value.
 //
-/* schreibt ein durch **gridinfo[idx].pointer adressiertes Grid aus dem Speicher auf die Disk
+/* writes a grid addressed by **gridinfo[idx].pointer from memory to disk
 Codes :
-1000er Stelle: 1 = ein Summengrid �ber die Dauer der Vegetationsperiode wird gechrieben
-				2 = ein Mittelwertgrid �ber die Dauer der Vegetationsperiode wird gechrieben
-	100er Stelle: 1 = ein Minimumgrid wird geschrieben
-				2 = ein Maximumgrid wird geschrieben
-				3 = Minumum- und Maximumgrids werden geschrieben
-	10er Stelle: 0 = kein Summengrid wird geschrieben
-				1 = es wird nur am Modellende ein gesamtes Summengrid geschrieben
-				2 = es wird pro Jahr ein Summengrid geschrieben
-				3 = es wird pro Monat ein Summengrid geschrieben
-				4 = es wird pro Tag ein Summengrid geschrieben (nur, wenn Intervalldauer < 1 Tag ist!)
-				5 = es wird am Modellende ein Durchschnitssgrid geschrieben
-				6 = es wird jedes Jahr ein Durchschnittsgrid geschrieben
-				7 = es wird jeden Monat ein Durchschnitssgrid geschrieben
-				8 = es wird fuer jeden Tag ein Durchschnitssgrid geschrieben
-	1er Stelle:  (gilt f�r die aktuellen Werte der Groessen, also keine Summen oder Durchschnittswerte!)
-				1 = schreiben nach jedem Intervall in dasselbe Grid
-				2 = immer ein neues Grid pro Intervall (Name: "<%.4s>%02d%02d.%02d",name,monat,tag,stunde)
-				3 = nur das letzte Grid des Modellaufes wird geschrieben
-				4 = immer zu 24 Uhr wird ein Grid geschrieben (immer dergleiche Name, also Ueberschreiben des alten Grids)
-				5 = immer zu 24 Uhr wird ein neues Grid geschrieben         
-				6 = am Monatsende
-				7 = am Jahresende
-				8 = dieses Grid wird nach dem Einlesen sofort rausgeschrieben, so dass man ein gef�lltest Grid ausgegeben erh�lt und nicht die L�cken manuell f�llen muss.
+1000s digit: 1 = a sum grid for the duration of the vegetation period is written
+				2 = an average grid for the duration of the vegetation period is written
+	100s digit: 1 = a minimum grid is written
+				2 = a maximum grid is written
+				3 = both minimum and maximum grids are written
+	10s digit: 0 = no sum grid is written
+				1 = a total sum grid is written only at the end of the model run
+				2 = a sum grid is written for each year
+				3 = a sum grid is written for each month
+				4 = a sum grid is written for each day (only if the interval duration is < 1 day!)
+				5 = an average grid is written at the end of the model run
+				6 = an average grid is written for each year
+				7 = an average grid is written for each month
+				8 = an average grid is written for each day
+	1s digit:  (applies to the current values ​​of the variables—i.e., not sums or averages!)
+				1 = write to the same grid after every interval
+				2 = create a new grid for each interval (name: "<%.4s>%02d%02d.%02d", name, month, day, hour)
+				3 = only the final grid of the model run is written
+				4 = a grid is written at 24:00 (always using the same name, meaning the previous grid is overwritten)
+				5 = a new grid is written at 24:00
+				6 = at the end of each month
+				7 = at the end of each year
+				8 = this grid is written out immediately after being read in, ensuring the output is a fully populated grid (eliminating the need to manually fill in any gaps).
 				*/
 {
 	if ((idx>gridmaxanzahl)||(idx<1)) return;
@@ -4517,11 +4516,11 @@ Codes :
 		{
 			MPIHLP=gridinfo[getindex(_MPIHelper_)].pointer;
 		}
-		/* wenn durchschnitsswerte berechnet werden sollen, muss die Anzahl der Zeitintervalle bekannt sein, fuer welche
-	aus dem Summengrid nach Erreichen des jeweils festgelegten Zeitpunktes der Durchschnitsswert berechnet werden soll.
-	Die ANzahl der Zeitintervalle wird fuer jedes Grid fuer alle Zellen gemeisam konstant in gridinfo[].anzahl gehalten.
-	pro Zeitintervall wird der Wert um 1 erhoeht. Da das Gridinfo-array durch calloc eingerichtet wurde, ist anzahl am Beginn
-	immer 0 und braucht nicht initialisiert zu werden */
+		/* If average values ​​are to be calculated, the number of time intervals—for which an average 
+		is to be derived from the cumulative grid once a specific point in time has been reached—must be known. 
+		This number of time intervals is maintained as a constant value, anzahl, within the gridinfo[] structure; 
+		it applies uniformly to all cells in a given grid. The value is incremented by 1 for each time interval. 
+		Since the gridinfo array is allocated using calloc, the anzahl field is always 0 initially and does not require explicit initialization. */
 		gridinfo[idx].anzahl++;
 
 		/* if stack is valid AND there should be a sum-, mean-,min- or maxgrid, the values from the uppermost level are stored into the grid */
@@ -4543,8 +4542,8 @@ Codes :
 			}
 		}
 
-		/* egal, welchen Code Summenwritegrid enthaelt,
-	wenn er > 1 ist wird auf jeden Fall aufsummiert. Die Mittelwertbildung erfolgt erst am Ende des Aufsummierungsintervalles */
+		/* Regardless of the code contained in Summenwritegrid,
+		if it is > 1, summation will always take place. The calculation of the mean value occurs only at the end of the summation interval. */
 		if (summenwritegrid!=0)
 		{
 			// instead of weighing the entire grid once before writing (which would require temporally constant weights)
@@ -4761,7 +4760,7 @@ Codes :
 				// write the grid now (either at the end of the model period or at the vegWrite-Day defined in the LUtable (usually at both times)
 				// ... to be implemented
 				*vegWriteFlag = 0;
-				if (vegWritegrid == 2) // Mittelwert
+				if (vegWritegrid == 2) // average value
 				{
 					for (int i = gridinfo[idx].nrl; i <= gridinfo[idx].nrh; i++)
 					{
@@ -4775,28 +4774,28 @@ Codes :
 					}
 				}
 
-				/* Namen des Jahresgrids zusammensetzen */
+				/* Construct the name of the annual grid */
 				tempstr=new char[_stringsize_];
 
-				/* Pfad vom Namen abschneiden, wenn ein dirzeichen auftaucht (\ oder / je nach System) */
+				/* Strip the path from the name if a directory separator appears (\ or /, depending on the system) */
 				if (strrchr(vegName,dirzeichen)!=NULL)
 				strcpy(tempstr,strrchr(vegName,dirzeichen)+1); else strcpy(tempstr,vegName);
 				dateiname = new char[_stringsize_];
-				if ( index(tempstr,".")==0) sprintf(tempstr,"%s.",tempstr);
+				if (index(tempstr, ".") == 0) sprintf(tempstr + strlen(tempstr), ".");
 				p = index(tempstr,".");
 				//        if ( index(tempstr,".") < 4 ) p = index(tempstr,"."); else p=4;
 				if (vegWritegrid == 2)
-				sprintf(dateiname,"%.*s_%04ld_vegper.mit",p,tempstr,jahr); /* Summengrids fuers Jahr enden auf "xxxxjj00.sum" */
+				sprintf(dateiname,"%.*s_%04ld_vegper.mit",p,tempstr,jahr); /* Summation grids for the year end in "xxxxjj00.sum" */
 				else
-				sprintf(dateiname,"%.*s_%04ld_vegper.sum",p,tempstr,jahr); /* Mittelwertgrids fuers Jahr enden auf "xxxxjj00.mit" */
-				/* Pfad wird wieder angehaengt */
+				sprintf(dateiname,"%.*s_%04ld_vegper.sum",p,tempstr,jahr); /* Mean-value grids for the year end in "xxxxjj00.mit" */
+				/* the array held in memory at the address **summengrid is written into a grid */
 				if (strrchr(vegName,dirzeichen)!=NULL)
 				{
 					strcpy(tempstr,dateiname);
 					p=(int)(strrchr(vegName,dirzeichen)-vegName)+1;
 					sprintf(dateiname,"%.*s%s",p,vegName,tempstr);
 				}
-				/* das im Speicher an der Adresse **summengrid gehaltene Array wird in ein Grid geschrieben */
+				/* the array held in memory at the address **summengrid is written into a grid */
 				double **tempgrid;
 				if ((gather > 0) && (mpi_size>1)) tempgrid = MPIGatherIntoNewGrid(idx, vegSumPointer); else tempgrid = vegSumPointer;
 				if (mpi_rank == 0)
@@ -4809,7 +4808,7 @@ Codes :
 				}
 				if ((gather > 0) && (mpi_size>1)) free_matrix(tempgrid, 1, nrows, 1, ncols);
 
-				/* nun muessen die im Summengrid gehaltenen Werte auf 0 zurueckgesetzt werden  */
+				/* now the values ​​held in the sum grid must be reset to 0 */
 				// will be done vegResetFlag-Handler above
 				//			for (i=1;i<=nrows;i++)
 				//			  for (j=FirstLastCol[i].First;j<=FirstLastCol[i].Last;j++)
@@ -4858,7 +4857,7 @@ Codes :
 			{
 				strcpy(dateiname,name);
 			} else if ((writegrid==2)||(writegrid==5)||(writegrid==6)||(writegrid==7))	{
-				if ( index(tempstr,".")==0) sprintf(tempstr,"%s%s",tempstr,".");
+				if (index(tempstr, ".") == 0) sprintf(tempstr + strlen(tempstr), "%s", ".");
 				p = index(tempstr,".");
 				//        if ( index(tempstr,".") < 4 ) p = index(tempstr,"."); else p=4;
 
@@ -4935,22 +4934,22 @@ Codes :
 		/* writing minimum grid */
 		if ((minwritegrid == 1) && (!doNotPrintAverageYet) && ((minf*minute+hf*stunde + df*tag + mf*monat + jf*jahr) >= endtime))
 		{
-			/* Namen des minimum-grids zusammensetzen */
+			/* Construct the name of the minimum grid */
 			tempstr=newstring(strlen(minname)+20,1);
-			/* Pfad vom Namen abschneiden, wenn ein dirzeichen auftaucht (\ oder / je nach System) */
+			/* Strip the path from the name if a directory separator appears (\ or /, depending on the system) */
 			if (strrchr(minname,dirzeichen)!=NULL)
 			strcpy(tempstr,strrchr(minname,dirzeichen)+1); else strcpy(tempstr,minname);
 			dateiname = newstring(strlen(minname)+20,1);
-			if ( index(tempstr,".")==0) sprintf(tempstr,"%s.",tempstr);
-			sprintf(dateiname,"%.*s.min",index(tempstr,"."),tempstr); /* Summengrids fuer ges.Zeit enden auf "xxxxyyyy.sum" */
-			/* Pfad wird wieder angehaengt */
+			if (index(tempstr, ".") == 0) sprintf(tempstr + strlen(tempstr), ".");
+			sprintf(dateiname,"%.*s.min",index(tempstr,"."),tempstr); /* Summary grids for total time end in "xxxxyyyy.sum" */
+			/* Path is appended again */
 			if (strrchr(minname,dirzeichen)!=NULL)
 			{
 				strcpy(tempstr,dateiname);
 				p=(int)(strrchr(minname,dirzeichen)-minname)+1;
 				sprintf(dateiname,"%.*s%s",p,minname,tempstr);
 			}
-			/* das im Speicher an der Adresse **mingrid gehaltene Array wird in ein Grid geschrieben */
+			/* the array held in memory at the address **mingrid is written into a grid */
 			double **tempgrid;
 			if ((gather > 0) && (mpi_size>1)) tempgrid = MPIGatherIntoNewGrid(idx, mingrid); else tempgrid = mingrid;
 			if (mpi_rank == 0)
@@ -4965,14 +4964,14 @@ Codes :
 		/* writing maximum grid */
 		if ((maxwritegrid == 1) && (!doNotPrintAverageYet) && ((minf*minute+hf*stunde + df*tag + mf*monat + jf*jahr) >= endtime))
 		{
-			/* Namen des maximum-grids zusammensetzen */
+			/* Construct the name of the maximum grid */
 			tempstr=newstring(strlen(maxname)+20,1);
-			/* Pfad vom Namen abschneiden, wenn ein dirzeichen auftaucht (\ oder / je nach System) */
+			/* Strip the path from the name if a directory separator appears (\ or /, depending on the system) */
 			if (strrchr(maxname,dirzeichen)!=NULL)
 			strcpy(tempstr,strrchr(maxname,dirzeichen)+1); else strcpy(tempstr,maxname);
 			dateiname = newstring(strlen(maxname)+20,1);
-			if ( index(tempstr,".")==0) sprintf(tempstr,"%s.",tempstr);
-			sprintf(dateiname,"%.*s.max",index(tempstr,"."),tempstr); /* Summengrids fuer ges.Zeit enden auf "xxxxyyyy.sum" */
+			if (index(tempstr, ".") == 0) sprintf(tempstr + strlen(tempstr), "."); 
+			sprintf(dateiname,"%.*s.max",index(tempstr,"."),tempstr); /* Summary grids for total time end at "xxxxyyyy.sum" */
 			/* Pfad wird wieder angehaengt */
 			if (strrchr(maxname,dirzeichen)!=NULL)
 			{
@@ -4980,7 +4979,7 @@ Codes :
 				p=(int)(strrchr(maxname,dirzeichen)-maxname)+1;
 				sprintf(dateiname,"%.*s%s",p,maxname,tempstr);
 			}
-			/* das im Speicher an der Adresse **maxgrid gehaltene Array wird in ein Grid geschrieben */
+			/* the array held in memory at the address **maxgrid is written into a grid */
 			double **tempgrid;
 			if ((gather > 0) && (mpi_size>1)) tempgrid = MPIGatherIntoNewGrid(idx, maxgrid); else tempgrid = maxgrid;
 			if (mpi_rank == 0)
@@ -5359,7 +5358,7 @@ Codes :
 }
 
 int modelobject::readstackfromfile(char *dateiname, double ****p_stack, bool MPIFullGrid)
-/* !!! es findet keine Ueberpruefung auf nodata-Werte statt !!! */
+/* !!! no check for nodata values ​​is performed !!! */
 {
 	int i, j, levels;
 	FILE *datei;
@@ -5383,7 +5382,7 @@ int modelobject::readstackfromfile(char *dateiname, double ****p_stack, bool MPI
 	if (mpi_rank == 0)
 	{
 
-		/* Oeffnen des grids und lesen der Parameter */
+		/* Opening the grid and reading the parameters */
 		if ((datei = fopen(completedname, "rb")) == NULL)
 		{
 			(*WSstream) << "FATAL: error opening " << completedname << "[end-entry]";
@@ -5459,9 +5458,9 @@ int modelobject::readstackfromfile(char *dateiname, double ****p_stack, bool MPI
 				levels = (int)floor(zz[12]);
 			}
 
-		/* Bevor diese Routine aufgerufen werden kann, muessen die Werte
-	der Gridbeschreibenden Daten bekannt sein (werden als Parameter an den
-	Constructor von modelobject bzw. an dessen Erben uebergeben */
+		/* Before this routine can be called, the values ​​defining the grid
+		must be known (they are passed as parameters to the constructor
+		of modelobject or its subclasses) */
 
 		if ((ncols != (int)floor(zz[1])) ||
 			(nrows != (int)floor(zz[2])) ||
@@ -5970,11 +5969,11 @@ void modelobject::printstackfile(char *dateiname, double ***stack, int levels, b
 		{
 			if (mpi_rank == 0)
 			{
-				for (i = 1; i <= nrows; i++)
+				for (size_t i = 1; i <= nrows; i++)
 				{
 					if (stack[i])
 					{
-						for (int j = 1; j <= ncols; j++)
+						for (size_t j = 1; j <= ncols; j++)
 						{
 							for (int k = 0; k <= levels; k++)
 							{
@@ -5984,7 +5983,7 @@ void modelobject::printstackfile(char *dateiname, double ***stack, int levels, b
 					}
 					else
 					{
-						for (int j = 1; j <= ncols; j++)
+						for (size_t j = 1; j <= ncols; j++)
 						{
 							for (int k = 0; k <= levels; k++)
 							{
@@ -6027,11 +6026,11 @@ void modelobject::printstackfile(char *dateiname, double ***stack, int levels, b
 
 			MPIoffset = 0;
 
-			for (i = sr; i <= er; i++)
+			for (size_t i = sr; i <= er; i++)
 			{
 				if (stack[i])
 				{
-					for (j = 1; j <= ncols; j++)
+					for (size_t j = 1; j <= ncols; j++)
 					{
 						if ((MPIREG[i][j] != mpi_rank) && (MPIREG[i][j] != nodata)) // first cell of next region found
 						{
@@ -6078,7 +6077,7 @@ void modelobject::printstackfile(char *dateiname, double ***stack, int levels, b
 					// and it is also used for the last rows that may also have no allocated memory
 					if (bInRegion)
 					{
-						for (j = 1; j <= ncols; j++)
+						for (size_t j = 1; j <= ncols; j++)
 						{
 							if (bDoubleMode)
 							{
@@ -6125,9 +6124,9 @@ void modelobject::printstackfile(char *dateiname, double ***stack, int levels, b
 			}
 
 #else
-			for (i = 1; i <= nrows; i++)
+			for (size_t i = 1; i <= nrows; i++)
 			{
-				for (j = 1; j <= ncols; j++)
+				for (size_t j = 1; j <= ncols; j++)
 				{
 					if (bDoubleMode)
 					{
@@ -6194,10 +6193,10 @@ void modelobject::printstackfile(char *dateiname, double ***stack, int levels, b
 			double *latbuf, *lonbuf;
 
 			if (gridinfo[1].has_latgrid_) {
-				latbuf = new double[(ncols)*(nrows)];
-				int count = 0;
-				for (j = 1; j <= ncols; j++) {
-					for (i = 1; i <= nrows; i++) {
+				latbuf = new double[(size_t)ncols*nrows];
+				size_t  count = 0;
+				for (size_t j = 1; j <= ncols; j++) {
+					for (size_t i = 1; i <= nrows; i++) {
 						latbuf[count] = (gridinfo[gridinfo[1].latgrid_index_].pointer[i]) ? gridinfo[gridinfo[1].latgrid_index_].pointer[i][j] : nodata;
 						count++;
 					}
@@ -6206,10 +6205,10 @@ void modelobject::printstackfile(char *dateiname, double ***stack, int levels, b
 			}
 
 			if (gridinfo[1].has_longrid_) {
-				lonbuf = new double[(ncols)*(nrows)];
-				int count = 0;
-				for (j = 1; j <= ncols; j++) {
-					for (i = 1; i <= nrows; i++) {
+				lonbuf = new double[(size_t)ncols*nrows];
+				size_t  count = 0;
+				for (size_t j = 1; j <= ncols; j++) {
+					for (size_t i = 1; i <= nrows; i++) {
 						lonbuf[count] = (gridinfo[gridinfo[1].longrid_index_].pointer[i]) ? gridinfo[gridinfo[1].longrid_index_].pointer[i][j] : nodata;
 						count++;
 					}
@@ -6219,11 +6218,11 @@ void modelobject::printstackfile(char *dateiname, double ***stack, int levels, b
 
 			// Since Wasim doesn't use row and column 0 of the array, we have to copy the data for netcdf
 			if (bDoubleMode) {
-				double *stackbuf = new double[(ncols)*(nrows)];
+				double *stackbuf = new double[(size_t)ncols*nrows];
 				for (int k = 0; k <= levels; k++) {
-					int count = 0;
-					for (j = 1; j <= ncols; j++) {
-						for (i = 1; i <= nrows; i++) {
+					size_t count = 0;
+					for (size_t j = 1; j <= ncols; j++) {
+						for (size_t i = 1; i <= nrows; i++) {
 							stackbuf[count] = (stack[i]) ? stack[i][j][k] : nodata;
 							count++;
 						}
@@ -6236,11 +6235,11 @@ void modelobject::printstackfile(char *dateiname, double ***stack, int levels, b
 				delete[] stackbuf;
 			}
 			else {
-				float *stackbuf = new float[(ncols)*(nrows)];
+				float* stackbuf = new float[(size_t)ncols * nrows];
 				for (int k = 0; k <= levels; k++) {
-					int count = 0;
-					for (j = 1; j <= ncols; j++) {
-						for (i = 1; i <= nrows; i++) {
+					size_t count = 0;
+					for (size_t j = 1; j <= ncols; j++) {
+						for (size_t i = 1; i <= nrows; i++) {
 							stackbuf[count] = (stack[i]) ? stack[i][j][k] : 0;
 							count++;
 						}
@@ -6306,7 +6305,7 @@ void modelobject::writestacktofile(int idx)
 		}
 		else if ((writestack==2)||(writestack==5))
 		{
-			if ( index(tempstr,".")==0) sprintf(tempstr,"%s%s",tempstr,".");
+			if (index(tempstr,".")==0) sprintf(tempstr + strlen(tempstr), "%s", ".");
 			if ( index(tempstr,".") < 4 ) p = index(tempstr,"."); else p=4;
 
 // New:		// the first call will always jump over this if statement since lastYear, lastMonth, lastDay and lastHour are always set to 0 during initialization of the gridinfo array
@@ -6336,7 +6335,7 @@ void modelobject::writestacktofile(int idx)
 			gridinfo[idx].lastHour = stunde;
 			gridinfo[idx].lastMinute = minute;
 			// old:			sprintf(dateiname, "%.*s%04ld%02ld%02ld.%03ld", p, tempstr, jahr, monat, tag, stunde);
-			/* Pfad wird wieder angehaengt */
+			/* Path is appended again */
 			if (strrchr(name,dirzeichen)!=NULL)
 			{
 				strcpy(tempstr,dateiname);
@@ -6344,7 +6343,7 @@ void modelobject::writestacktofile(int idx)
 				sprintf(dateiname,"%.*s%s",p,name,tempstr);
 			}
 		}
-		/* das im Speicher an der Adresse **grid gehaltene Array wird in ein Grid geschrieben */
+		/* the array held in memory at address **grid is written into a grid */
 
 #ifdef _MPI
 //		MPI_Barrier(MPI_COMM_WORLD);
@@ -6385,13 +6384,12 @@ void modelobject::writestacktofile(int idx)
 
 
 
-/* eine utility, die am Index i im Gridinfo-array Speicherplatz fuer
-den Dateinamen des Grids sowie fuer die Bezeichnung reserviert und diese beiden
-Strings in die Felder des gridinfo-arrays kopiert. Ausserdem wird,
-writegrid gesplittet um die jeweiligen Codes fuer das staendige und fuer das
-Summengrid zu ermitteln und zu speichern. Wenn ein Summengrid gespeichert werden soll,
-dann wird dessen Name erzeugt und gespeichert (wie der normale Gridname,
-jedoch mit einem .sum am Ende). Das Feld anzahl wird explizit auf 0 gesetzt (wenn auch nicht unbedingt noetig) */
+/* A utility that reserves memory space at index i in the gridinfo array for the grid's filename and its label, 
+and copies both strings into the corresponding fields of the gridinfo array. Furthermore, the writegrid
+function is split to determine and store the specific codes for the constant grid and the summary grid. 
+If a summary grid is to be saved, its name is generated and stored (following the same format as the standard 
+grid name, but with a ".sum" suffix). The anzahl (count) field is explicitly set 
+to 0 (though this is not strictly necessary). */
 void modelobject::initialize_grid(int i,
 const char *dateiname,
 double **grid,
@@ -6464,7 +6462,7 @@ int pnrh)
 	}
 	if (gridinfo[i].summenwritegrid!=0)
 	{
-		/* es soll ein Grid mit der Gesamtsumme des Modellaufes eingerichtet werden */
+		/* A grid containing the grand total for the model run is to be set up */
 		gridinfo[i].summenpointer = matrix(gridinfo[i].nrl, gridinfo[i].nrh, 1, ncols, nrows);
 		gridinfo[i].summenname = newstring(_stringsize_+1,1);
 		strcpy(gridinfo[i].summenname,gridinfo[i].name);
@@ -6549,9 +6547,9 @@ void modelobject::putnachrichtcode(int code)
 	return;
 }
 
-/* sucht in der geoeffneten Steuerdatei nach der Position des
-als Parameter zu uebergebenden Abschnittes, der Dateizeiger
-wird auf den ersten Datensatz des Abschnittes gesetzt */
+/* searches the open control file for the position of the
+section passed as a parameter; the file pointer is
+set to the first record of that section */
 
 bool modelobject::findeabschnitt(const char *Abschnittsname,bool bErrorOnNoFound)
 {
@@ -6582,8 +6580,8 @@ bool modelobject::findeabschnitt(const char *Abschnittsname,bool bErrorOnNoFound
 	return retval;
 }
 
-/* liefert die indexnummer eines mit der Identification als Suchkriterium im
-gridinfo-array gesuchten Grids, wenn dieses vorhanden ist, ansonsten 0 */
+/* returns the index number of a grid in the gridinfo array—searched for using its 
+identification as a criterion—if it exists; otherwise, returns 0 */
 
 int modelobject::ist_vorhanden(const char *name,bool ignorepointer)
 {
@@ -6618,7 +6616,7 @@ int modelobject::getindex(const char *name)
 }
 
 int modelobject::getindex_first_of_3(const char *name1,const char *name2,const char *name3)
-/* Liefert den Index im gridinfo-Array zurueck, an dem der name1 auftaucht (im Feld identif�cation), wenn es ihn gibt;
+/* Liefert den Index im gridinfo-Array zurueck, an dem der name1 auftaucht (im Feld identifîcation), wenn es ihn gibt;
 ansonsten wird, wenn name2 != "", das erste Auftreten von name2, so es existiert, geliefert, wenn name2 auch
 nicht im gridinfo[x].identification auftaucht, dann wird dasselbe mit name3 versucht. Gibt es keinen der drei
 Namen im gridinfo-array, dann gibt es eine Fehlermeldung. */
@@ -6661,10 +6659,10 @@ Namen im gridinfo-array, dann gibt es eine Fehlermeldung. */
 }
 
 int modelobject::getindex_first_of_4(const char *name1,const char *name2,const char *name3,const char *name4)
-/* Liefert den Index im gridinfo-Array zurueck, an dem der name1 auftaucht (im Feld identif�cation), wenn es ihn gibt;
-ansonsten wird, wenn name2 != "", das erste Auftreten von name2, so es existiert, geliefert, wenn name2 auch
-nicht im gridinfo[x].identification auftaucht, dann wird dasselbe mit name3 versucht. Gibt es keinen der drei
-Namen im gridinfo-array, dann gibt es eine Fehlermeldung. */
+/* Returns the index within the gridinfo array where name1 appears (in the identification field), if it exists;
+otherwise, if name2 != "", the first occurrence of name2 is returned, provided it exists. If name2 also
+does not appear in gridinfo[x].identification, then the same check is performed for name3. If none of the three
+names are found in the gridinfo array, an error message is issued. */
 {
 	int i=1;
 	while (strcmp(gridinfo[i].identification,name1)!=0)
@@ -6773,7 +6771,7 @@ xllcorner_ext(9999),yllcorner_ext(9999),cellsize_ext(9999),Mask(NULL),gmcut(127)
 
 	strcpy(steuerdateiname,steuername);
 
-	/* initialisieren des Monatsfeldes */
+	/* initialize the month field */
 	mon[1]  = 31;
 	mon[2]  = 28;
 	mon[3]  = 31;

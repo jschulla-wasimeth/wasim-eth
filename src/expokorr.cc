@@ -1,6 +1,6 @@
-
+﻿
 /*
-(c) 1995-2016 by Joerg Schulla
+(c) 1995-2026 by Joerg Schulla
 
 Autor      : Joerg Schulla
 more version history: see comments in SVN
@@ -11,10 +11,10 @@ more version history: see comments in SVN
 #include <cstdlib>
 #include <cstring>
 #include <cmath>
-#include "stringp.h"   /* String-funktionen */
+#include "stringp.h"   
 #include "modconst.h"
-#include "modef.h"     /* Definition des Ausgangsobjectes der Interpolationen und Teilmodelle, Code in modef.C */
-#include "teilmod.h"   /* Definition der Teilmodelle */
+#include "modef.h"     
+#include "teilmod.h"   
 #include "wasim.h"
 
 #ifdef _MPI
@@ -28,7 +28,7 @@ more version history: see comments in SVN
 using namespace std;
 
 
-/* '''''''''''''''''''' Beginn der Expositionskorrekturroutinen ''''''''''''''''''''' */
+/* ------------------------------ begin exposition correction routines ---------------------------------------------- */
 
 expokorrklasse::expokorrklasse(int &retvalue,wasim::mystream *Stream,TLastResults *LastResults,int maxLastResults,double breitearg,double laengearg,double bezugsmeridianarg,
 	char *bezeichnung,char *steuername,int LogLevel,int progaus,
@@ -102,8 +102,8 @@ cn(0),count(0),split(0),split_temp(0),EXKORRgridname(0),SHAPEgridname(0),TKORRgr
 			fscanfln(steuerdatei,"%d",&count            ,"number if timesteps for "    ,tstr);
 			fscanfln(steuerdatei,"%d",&split            ,"number of splittings for "   ,tstr);
 
-			/* als Korrekturparameter gelten nur die 1 (nur Strahlungskorrektur)
-		und die 2 (auch Temperaturkorrektur) bzw. die 3 und 4, jeweils mit Abschattung */
+			/* The only valid correction parameters are 1 (radiation correction only)
+		and 2 (including temperature correction), as well as 3 and 4—each with shading. */
 			if ((korrparameter<1)||(korrparameter>4)) korrparameter=2;
 
 			sr = mpistartrow;
@@ -130,8 +130,8 @@ cn(0),count(0),split(0),split_temp(0),EXKORRgridname(0),SHAPEgridname(0),TKORRgr
 				HRUMaster = this->gridinfo[getindex(_MasterHydrologicResponseUnits_)].pointer;
 			}
 
-			/* SSD wird extra gesucht, da das Programm nicht abbrechen soll, wenn SSD nicht gefunden wird, getindex aber
-		bei erfolgloser Suche das Programm mit einer Fehlermeldung abbricht */
+			/* The SSD is searched for separately because the program should not terminate 
+			if the SSD is not found—whereas `getindex` would cause the program to abort with an error message if the search is unsuccessful. */
 			
 
 //			i=1;
@@ -152,7 +152,7 @@ cn(0),count(0),split(0),split_temp(0),EXKORRgridname(0),SHAPEgridname(0),TKORRgr
 //				ssdindex = i;
 //			}
 
-			/* auch die Temperatur soll nur verwendet werden, wenn sie als Eingabegroesse interpoliert wird */
+			/* the temperature should also only be used if it is interpolated as an input variable */
 		} /* if (doit!=0) */
 
 		if (ist_vorhanden(_Sonnenscheindauer_))
@@ -210,7 +210,7 @@ cn(0),count(0),split(0),split_temp(0),EXKORRgridname(0),SHAPEgridname(0),TKORRgr
 
 		if (do_it!=0)
 		{
-			/* wo ist Platz fuer EXKORR  im array gridinfo? suchen des ersten freien Zeigers */
+			/* Where is there space for EXKORR in the array gridinfo? Searching for the first available pointer. */
 			i=1;
 			while (gridinfo[i].identification!=NULL)
 			{
@@ -257,10 +257,10 @@ cn(0),count(0),split(0),split_temp(0),EXKORRgridname(0),SHAPEgridname(0),TKORRgr
 			}
 			ieffmaxindex = i;
 
-			cn=count; /* das erste Mal soll auf jeden Fall die Abschattung berechnet werden */
+			cn=count; /* For the first time, the shading should definitely be calculated. */
 
-			/* Suchen der groessten Hoehe, um den Schattensuchalgorithmus abbrechen zu koennen,
-		wenn die Gerade ueber hmax steigt, und immer noch kein Schatten berechnet wurde */
+			/* Determining the maximum height in order to be able to terminate the shadow-search 
+			algorithm if the line rises above hmax and no shadow has yet been calculated. */
 
 			double globalhmax = nodata;
 			hmax=-1e10;
@@ -280,9 +280,9 @@ cn(0),count(0),split(0),split_temp(0),EXKORRgridname(0),SHAPEgridname(0),TKORRgr
 			hmax = globalhmax;
 #endif
 
-			/* wenn T korrigiert werden soll,dann wird nun ein Array eingerichtet, welches die
-		korrigierte Temperatur aufnimmt. Die Module zur Schmelze, Verdunstung usw. muessen
-		dann diese Temperatur suchen! */
+			/* If T is to be corrected, an array is set up to store the corrected temperature. 
+			The modules for melting, evaporation, etc., 
+			must then retrieve this temperature! */
 			if (((korrparameter==2)||(korrparameter==4))&&(T))
 			{
 				/* wo ist Platz fuer Tkorrt  im array gridinfo? suchen des ersten freien Zeigers */
@@ -316,23 +316,21 @@ cn(0),count(0),split(0),split_temp(0),EXKORRgridname(0),SHAPEgridname(0),TKORRgr
 			if (SHAPEgridname  ) free(SHAPEgridname  ); SHAPEgridname  =NULL;
 			if (TKORRgridname  ) free(TKORRgridname  ); TKORRgridname  =NULL;
 
-		}   /* if (do_it!=0), der Rest muss gemacht werden, weil ind er etpetr-Routine bei Tagesschritten Tnacht gesucht wird */
+		}   /* if (do_it!=0), The rest must be done because the `etpetr` routine looks for `Tnacht` when processing daily time steps. */
 
-		/*
-	Es muss ein zweites Temperaturgrid initialisiert werden
-	wenn InV > 720 min ist, da dann im Verdunstungsmodell sowie im Schneemodell
-	die Temperatur eines Intervalles aufgrund empirischer Beziehungen zwischen
-	der Differenz der am Saettigungsdampfdruck gewichteten Tages- und Nachttemperaturmittelwerte
-	einerseits sowie der Hoehe, der Jahreszeit und dem Verhaeltnis aus interpolierter/modellierter Strahlung
-	zur maximal moeglichen Strahlung andererseits fuer Tag und Nacht modifiziert wird.
-	Das macht die Verwendung zweier Temperaturgrids noetig, da im Verdunstungsmodell die Tagtemperatur
-	aufgrund der bereits im Expositionskorrekturmodul korrigierten Temperatur erhoeht
-	und die Nachttemperatur von den hier nicht korrigierten Ausgangstemperaturen abgesenkt werden.
-	Da ausserdem beide Temperaturen auch im Schneemodell genutzt werden, muessen beide Temeraturen
-	gespeichert werden. Wenn das Zeitintervall <720 min. ist, dann wird kein zweites T-Grid
-	erzeugt. Die Adresse von Tnacht wird dann auf T gesetzt.
-	*/
-
+		/* A second temperature grid must be initialized when InV > 720 min, because in both 
+		the evaporation model and the snow model, the temperature for a given interval is 
+		modified—separately for day and night—based on empirical relationships. These relationships 
+		depend on the difference between the daytime and nighttime mean temperatures (weighted by 
+		saturation vapor pressure), as well as on elevation, the time of year, and the ratio of interpolated/modeled 
+		radiation to the maximum possible radiation. This necessitates the use of two temperature grids: 
+		in the evaporation model, the daytime temperature is increased (based on values ​​already adjusted 
+		in the exposure correction module), while the nighttime temperature is decreased (based on the original, 
+		unadjusted temperatures). Furthermore, since both temperatures are also used in the snow model, both must be stored. 
+		If the time interval is < 720 min, no second temperature grid is created; in this case, 
+		the address for the nighttime temperature (Tnacht) is simply set to T.
+		*/
+		
 		if (InV > 720.0)
 		{
 			/* nur wenn T auch existiert, kann und soll es dupliziert werden, ansonsten werden
@@ -535,24 +533,24 @@ void expokorrklasse::convertAbsoluteToRelativeSSD(int minute,int hour, int day, 
 }
 
 
-/* Ausfuehren der expositions-, gefaelle- und
-abschattungsabhaengigen Korrektur fuer die direkte Sonnenstrahlung
-sowie f�r die Temperatur */
+/* Performing corrections for direct solar radiation and 
+temperature, based on aspect (exposure), 
+slope, and shading*/
 
 
 
 void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 {
 	int i,j,k,l,m;
-	int nrl,nrh,ncl,nch; /* werden jeweil f�r die untere und obere Grenze der Schleifen zum
-						Durchlaufen der Zeilen (nrl, nrh) und der Spalten (ncl, nch) berechnet */
+	int nrl,nrh,ncl,nch; /* are calculated for the respective lower and upper limits of the loops 
+						used to iterate through the rows (nrl, nrh) and the columns (ncl, nch) */
 	double cosZ;
 	double inta,inte;
 
-	/* auch wenn do_it == 0 ist, muss die Temperatur, wenn T!=NULL und wenn InV>720.0 ist,
-	in Tnacht dupliziert werden, da das Verdunstungs- sowie das Schneemodell beide bei
-	zeitlicher Aufloesung > 720 min eine Unterteilung in Tag und Nachttemperatur vornehmen.
-	Erst danach kann mit do_it==0 abgebrochen werden */
+	/* Even if do_it == 0, the temperature must be duplicated into Tnacht (night temperature) — 
+	provided that T != NULL and InV > 720.0 — because both the evaporation model and the snow 
+	model perform a subdivision into day and night temperatures when the temporal resolution 
+	exceeds 720 minutes. Only after this step can the process be terminated (when do_it == 0).*/
 
 	if (T) 
 	{
@@ -578,9 +576,9 @@ void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 
 	if (do_it == 0) return;
 
-	/* wenn z.B. die Faktorbestimmumg nur alle 3 Stunden getan werden soll,
-	dann ist count==3, es werden jeweils 2 Durchgaenge an dieser Stelle abgebrochen,
-	nur jeder dritte Durchgang wird durchgefuehrt */
+	/* For example, if the factor determination is only to be performed every 3 hours,
+	then count==3; in this case, 2 out of every 3 iterations are aborted at this point,
+	and only every third iteration is actually carried out. */
 	if (cn<count)
 	{
 		cn++;
@@ -588,25 +586,25 @@ void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 	}
 	cn=1;
 
-	/* Ausgabe einer Nachricht */
+	/* write a message */
 	teilmodellklasse::run(me,se,tg,mt,jr,NULL,NULL);
 	gewicht=1.0/(double)split;
 	strlsumme=0.0;
 
-	/* Berechnen von sunazimuthangle, sunaltitudeangle, sunzenithangle fuer diese Stunde
-	Angaben der Ergebnisse in rad, der Eingangsdaten aber in Grad! */
+	/* Calculate the sun azimuth angle, sun altitude angle, and sun zenith angle for this hour.
+	The results are provided in radians, while the input data must be in degrees! */
 	sunrise(tag,monat,breite,laenge,&sunr,&suns);
 	/*  if (suns<0) suns = 24.0; */
-	/* wenn es keinen Sonnenaufgang gibt, wird der Beginn des Tages angenommen als Sonnenaufgang */
+	/* If there is no sunrise, the beginning of the day is taken to be the sunrise. */
 	/*  if (sunr<0) sunr = 0.0; */
-	sunr = fmod(sunr + 24.0, 24.0); /* Sonnenaufgang zwischen 0 ... 24 Uhr fixieren */
-	suns = fmod(suns + 24.0, 24.0); /* Sonnenuntergang ebenfalls fixieren */
+	sunr = fmod(sunr + 24.0, 24.0); /* Set sunrise time between 0:00 and 24:00 */
+	suns = fmod(suns + 24.0, 24.0); /* Also lock in the sunset */
 
 	getsuncoordinates(tag, monat, breite, laenge,(sunr+suns)/2.0, &sunazimuthangleAtNoon, &sunaltitudeangleAtNoon);
 
-	/* wenn die Temperatur korrigiert werden soll, dann mussen die T-Werte in TKORR geschrieben werden,
-	weil etpetr und snowmod in diesem Fall nach diesem Grid suchen anstatt nach T. TKORR wird aber nicht
-	berechnet (unten), wenn SSD fehlt, so dass es sonst immer 0 Grad haette. */
+	/* If the temperature is to be corrected, the T-values ​​must be written into TKORR,
+	because in this case, etpetr and snowmod look for this grid instead of T. However, TKORR is not
+	calculated (below) if SSD is missing, which would otherwise result in a value of 0 degrees. */
 	if (TKORR)
 	{
 		for (int i = mpistartrow; i <= mpiendrow; i++)
@@ -626,14 +624,14 @@ void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 		}
 	}
 	
-	/* Nullsetzen der Korrekturfaktoren erfolgt explizit, da die Zuweisung in der
-	Schleife zur Korrekturfaktorermittlung incrementell erfolt (es wird dann fuer
-	jedes Teilintervall eine um den Korrekturfaktor fuer dieses Zeitintervall korrigierte
-	Strahlung addiert, so dass zum Intervallende genau <split> Teilintervall-Ergebnisse
-	addiert sind. Der Wert in EXKORR entspricht dann dem Korrigierten Stundenwert der Strahlung
-	(Korrekturfaktoren mit der astronomisch und topographisch moeglichen STrahlung
-	gewichtet). Ganz am Ende wird dann durch eine separat ermittelte unkrrigierte
-	Intervallsumme der STrahlung geteilt, um so den effektiven Korrekturfaktor zu erhalten */
+	/* The correction factors are explicitly reset to zero, as the assignment within the 
+	loop used to determine these factors is incremental. Specifically, for each sub-interval, 
+	the radiation value—adjusted by the corresponding correction factor for that time 
+	interval—is added to the total; by the end of the interval, the results from all 
+	sub-intervals have been summed. The value in EXKORR thus represents the corrected 
+	hourly radiation value (with the correction factors weighted according to the radiation 
+	levels possible based on astronomical and topographical conditions). Finally, 
+	this sum is divided by a separately calculated, uncorrected interval total of the radiation to derive the effective correction factor.*/
 
 	for (int i=mpistartrow;i<=mpiendrow;i++)
 	{
@@ -648,17 +646,17 @@ void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 		}
 	}
 
-	/* Da fuer mehrere Intervalle die Strahlung unterschiedlich gross sein kann, muessen die
-	Korrekturfaktoren mit den jeweils astronomisch moeglichen Strahlungen
-	gewichtet werden. Es wird also das Integral der korrigierten maximal
-	moeglichen Strahlungen errechnet, anschliessend durch das Integral der
-	unkorrigierten maximal moeglichen Strahlung geteilt (strlsumme) und so
-	der mittlere Korrekturfaktor erhalten. */
+	/* Since the level of radiation can vary across different intervals, the correction factors 
+	must be weighted according to the radiation levels that are astronomically possible for 
+	each respective interval. Specifically, the integral of the corrected maximum possible 
+	radiation is calculated and then divided by the integral of the uncorrected 
+	maximum possible radiation (total radiation sum), 
+	thereby yielding the mean correction factor. */
 
-	/* Teilintervall am Anfang der Integration (Mitte des 1. der <split> Teilintervalle) */
+	/* Subinterval at the beginning of the integration (midpoint of the 1st of the <split> subintervals) */
 	spa = (se+hour_offset + (me / 60.0))-InV/60.0*(1-0.5/(double)split)+timekorr;
 
-	/* Teilintervall am Ende der Integration (Mitte des letzten der <split> Teilintervalle*/
+	/* Subinterval at the end of the integration (middle of the last of the <split> subintervals)*/
 	spe = (se+hour_offset + (me / 60.0))+0.01+timekorr;
 
 	split_temp = InV/60.0/(double)split; /* Dauer eines Teilintervalles in h */
@@ -666,19 +664,18 @@ void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 	l=0;
 
 	for (int sp=(double)spa;sp<(double)spe;sp+=gewicht*(InV/60.0))
-	/* sp ist die Zeit (Bruchteile voller Stunden erlaubt und noetig) des aktuellen Teilintervalles,
-	korrigiert mit der Zeitverschiebung der Messzeit gegen die gesetzliche Zeit (darf nur Winterzeit sein);
-	so ist spa bei einem Zeitintervall von 2 Stunden und split=4 (jede halbe Stunde neu berechnen)
-	nach obiger Berechnung fuer se=10 (die an die Routine uebergebene Stundennummer [fuer das Ende des Intervalls])
+	/* sp is the time (fractions of full hours are allowed and necessary) of the current subinterval,
+	corrected for the time difference between the measurement time and standard time (must only be winter time);
+	thus, for a time interval of 2 hours and split=4 (recalculate every half hour),
+	according to the above calculation for se=10 (the hour number passed to the routine [for the end of the interval])
 	10 - 120/60 * (1 - 0.5/4) + korr = 10 - 2 * (1-0.25) = 10 - 2 + 0.5 = 8.5.
-	Das erste Teiintervall ist also 0.5 Stunden lang und endet um 8:30.
-	Als Increment wird jeweils die mit 1/<split> gewichtete Laenge eines
-	Intervalles in Stunden (hier 0.25*120/60 = 0.5 addiert */
+	The first subinterval is therefore 0.5 hours long and ends at 8:30.
+	The increment is the length of each interval in hours (here 0.25*120/60 = 0.5), weighted by 1/<split>.*/
 	{
 		inta = sp - split_temp / 2.0;
 		inte = sp + split_temp / 2.0;
 
-		/* Wie lange ist es am Anfang eines Teilintervalls noch dunkel und am Ende schon dunkel? */
+		/* For how long is it still dark at the beginning of a sub-interval, and already dark again at the end? */
 
 		/* dark_a */
 		if (sunr < inta)
@@ -691,14 +688,14 @@ void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 			{
 				dark_a = sunr - inta;
 			}
-			else /* Stunde komplett vor Sonnenaufgang */
+			else /* Entire hour before sunrise */
 			{
 				dark_a = 0.0;
 			}
 		}
 		/* dark_e */
 		if (suns > sunr)
-		{ /* der Normalfall */
+		{ /* standard case */
 			if ((suns>inte) && (sunr < inte))
 			{
 				dark_e = 0.0;
@@ -716,7 +713,7 @@ void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 			}
 		}
 		else
-		{ /* der Fall, dass die Sonne erst nach Mitternacht gesetzl. Zeit untergeht */
+		{ /* the case in which the sun sets only after midnight, according to legal time */
 			if (suns > inte)
 			{
 				dark_e = 0.0;
@@ -735,24 +732,25 @@ void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 		}
 
 		Anteil_dunkel = (dark_a + dark_e) / split_temp;
-		/* Wenn die Sonne im Intervall erst unter, dann aufgeht, muss zum Anfang und Ende
-	des Intervalls das Komplement zu 1 von dark_a und dark_e gebildet und addiert werden
-	Anteil_hell=(1-dark_a)+(1-dark_e) = 2-(dark_a+dark_e) = 2.0 - Anteil_dunkel
-	was f�r Anteil_dunkel zu Anteil_dunkel = 1-Anteil_hell = 1 - 2 + Anteil_hell = Anteil_dunkel-1 fuehrt */
+		/* If the sun sets and then rises again within the given interval, the complement to 1 of both dark_a and dark_e
+		must be calculated and added for the beginning and end of the interval:
+		bright_proportion = (1 - dark_a) + (1 - dark_e) = 2 - (dark_a + dark_e) = 2.0 - dark_proportion
+		which, for the dark_proportion, leads to: 
+		dark_proportion = 1 - bright_proportion = 1 - 2 + bright_proportion = dark_proportion - 1 */
 		if (Anteil_dunkel > 1.0)
 		{
 			Anteil_dunkel--;
 		}
-		/* wenn die Sonne nur ganz kurz auftaucht, nuetzt es gar nichts!
-	Da kann sie auch gleich untergetaucht bleiben */
+		/* If the sun only pops out for a fleeting moment, it’s completely pointless!
+	It might as well just stay hidden. */
 		if (Anteil_dunkel > 0.95)
 		{
 			Anteil_dunkel = 1.0;
 		}
 		Anteil_hell = 1.0 - Anteil_dunkel;
 
-		/* wenn das aktuelle Berechnungsintervall komplett (zu 95%) vor Sonnenaufgang
-	oder nach Sonnenuntergang liegt, wird keine Strahlung beruecksichtigt */
+		/* If the current calculation interval falls entirely (95% or more) before 
+		sunrise or after sunset, no radiation is taken into account. */
 		if (Anteil_hell < 0.05)
 		{
 			nostrl = 1;
@@ -764,10 +762,11 @@ void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 
 		if (!nostrl)
 		{
-			/* wo steht die Sonne zur Mitte des hellen Abschnittes des aktuellen
-		Berechnungsintervalles? Die Stunde wurde schon oben bei spa und spe mit dem hour_offset verrechnet*/
+			/* Where is the sun positioned at the midpoint of the daylight portion of the current calculation interval? 
+			The hour has already been adjusted using the hour_offset 
+			(as noted above in the context of spa and spe).*/
 			getsuncoordinates(tag, monat, breite, laenge,
-				/* Mitte des helle Bereichs des Teilintervalls */
+				/* Midpoint of the bright region of the sub-interval */
 				/* = sp - split_temp/2.0 + dark_a + split_temp/2.0*Anteil_hell */
 				sp + split_temp / 2.0*(Anteil_hell - 1.0) + dark_a,
 				&sunazimuthangle, &sunaltitudeangle);
@@ -787,20 +786,20 @@ void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 
 			if (sunaltitudeangle > 0.017) /* 1 Grad */
 			{
-				/* Berechnung der bei wolkenfreiem Himmel und klarer Atmosphaere auf einen
-		senkrecht zur Einstrahlungsrichtung liegenden Quadratmeter
-		auftreffender Strahlungsenergie [Isenk] = Wh/m^2 */
-				/* cos(sunazimuthangle) wirkt hier auf den Extinktionskoeffizienten!  */
-				/* auf 1000m bezogen, 0.9 = (1-1000.0/10000.0) */
+				/* Calculation of the radiant energy [Isenk] (in Wh/m²) incident 
+				upon a square meter oriented perpendicular to the direction of 
+				incoming radiation, assuming a cloudless sky and a clear atmosphere.
+				/* The cosine of the sun azimuth angle affects the extinction coefficient here! */
+				/* Referenced to 1000 m; 0.9 = (1 - 1000.0/10000.0) */
 
 				Isenk = split_temp*Anteil_hell*1367.0 * pow(0.86, 0.9 / cosZ);
 
-				/*        Isenk *= cos(sunzenithangle); */ /* beziehen auf waagerechte Flaeche */
+				/*        Isenk *= cos(sunzenithangle); */ /* relate to a horizontal surface*/
 
 			}
 			else
 			{
-				Isenk = 0.0; /* Nachts gibt es keine kurzwellige Einstrahlung */
+				Isenk = 0.0; /* At night, there is no shortwave radiation. */
 				sunazimuthangle = 0.0;
 				cosZ = 1.0;
 				sunweighingfactor = 0.0;
@@ -831,12 +830,12 @@ void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 		}
 
 
-		/* Berechnung der Abschattung will be skipped if in spinUp-mode and will only be done in mpi_rank 0 and then scattered to all other ranks */
+		/* Calculation of the shading will be skipped if in spinUp-mode and will only be done in mpi_rank 0 and then scattered to all other ranks */
 		if ((!nostrl) && ((korrparameter == 1) || (korrparameter == 2)) && !doSpinUp)
 		{
 			if (mpi_rank == 0)
 			{
-				/* Vorzeichen der Geradenanstiege in x- und y-Richtung */
+				/* Signs of the line slopes in the x and y directions */
 				if (sunazimuthangle <= Pi / 2.0)
 				{
 					vx = 1;
@@ -887,9 +886,9 @@ void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 					nrh = er + 1; 
 				}
 
-				// in x Richtung kleiner 45 Grad Neigung 
+				// inclination of less than 45 degrees in the x-direction
 				if (fabs(cos(sunazimuthangle)) <= 0.707106781)
-					// x-schritt ist immer 1, y-schritt wird sukzessive nachgefuehrt 
+					// The x-step is always 1; the y-step is adjusted incrementally. 
 				{
 					dy = (int)fabs((ncols*cos(sunazimuthangle) / sin(sunazimuthangle)));
 					dx = ncols;
@@ -1039,16 +1038,16 @@ void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 						cosTheta = 0;
 					}
 
-					/* Korrektur fuer direkte Sonnenstrahlung:
-						wenn Sonne unter Horizont      : 1 (keine Korrektur
-						(alle gemessene STrahlung ist
-						diffuse Strahlung)
-						wenn Sonne Flaeche nicht trifft: 0 (keine Korrektur)
-						wenn Sonne Flaeche trifft, aber
-						SSD zu klein war          : 1 (keine Korrektur -> alles diffuse STrahlung)
-						wenn Flaeche im Schatten liegt : 0 (keine Korrektur)
-						wenn Sonne < 12 Grad           : cosTheta = 5
-						sonst                          : echte Korrektur     */
+					/* Correction for direct solar radiation:
+						if the sun is below the horizon      : 1 (no correction
+						(all measured radiation is
+						diffuse radiation)
+						if the sun does not strike the surface: 0 (no correction)
+						if the sun strikes the surface, but
+						the sunshine duration (SSD) was too low: 1 (no correction -> all diffuse radiation)
+						if the surface is in the shade        : 0 (no correction)
+						if the sun is < 12 degrees            : cosTheta = 5
+						otherwise                           : actual correction */
 
 					EXKORR[i][j] += (cosTheta > 5.0*cosZ ? 5.0*cosZ*Isenk : cosTheta*Isenk);
 
@@ -1075,29 +1074,30 @@ void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 			{
 				IEFFMAX[i][j] = EXKORR[i][j];
 				EXKORR[i][j] = strlsumme > 0.0 ? EXKORR[i][j]/strlsumme : 0 ;
-				/* nun die Temperaturkorrektur:
-			Die interpolierte Temperatur wird dann korrigiert,
-			wenn es Sonne gab. Als Korrektur wird der natuerliche Logarithmus
-			des Strahlungskorrekturkoeffizienten verwendet, da EXKORR im Wertebereich
-			zwischen 0 und (theoretisch) +Inf liegt sowie bei 1.0 seinen Normalwert hat.
-			Die Logarithmen haben dann den Wertebereich von -INF ... +INF, wobei durch die
-			Begrenzung des EXKORR-Faktors auf 5.0 die Korrekturwerte f�r die Temperatur
-			im Bereich -INF ... +1.6K liegen. Wird f�r die Temperaturkorrektur
-			noch ein unterer Grenzwert f�r EXKORR von 0.2 festgelegt, dann liegt
-			der additive Temperaturkorrekturwert im Bereich +- 1.6 Kelvin.
-			Der sich so ergebende Korrekturwert wird noch an der relativen Sonnenscheindauer
-			gewichtet, um zu erreichen, dass bei wolkigem Himmel die Temperaturen nicht
-			so stark schwanken wie bei klarem Himmel.
-		*/
+				/* Now for the temperature correction:
+				The interpolated temperature is corrected 
+				if there has been sunshine. The natural logarithm 
+				of the radiation correction coefficient is used for this purpose, 
+				given that the EXKORR factor ranges from 0 to (theoretically) +∞, 
+				with a baseline value of 1.0. The logarithms therefore span a range 
+				from -∞ to +∞; however, by capping the EXKORR factor at 5.0, the 
+				resulting temperature corrections are constrained to a range of -∞ to +1.6 K. 
+				If a lower limit of 0.2 is also applied to the EXKORR factor, 
+				the additive temperature correction value falls within a range 
+				of ±1.6 Kelvin. This correction value is then weighted according 
+				to the relative sunshine duration, ensuring that temperature 
+				fluctuations are less pronounced under cloudy skies than they 
+				are under clear skies.
+				*/
 
 				double security_factor = (strlsumme>0.0)?1.0:0.0;
 				if (((korrparameter==2)||(korrparameter==4))&&(TKORR)&&(T))
 				{
 					double ssdfact=0.5;
 					if (SSD) ssdfact=SSD[i][j];
-					/* am Anfang von expositionskorrektur::run wurde TKORR auf T gesetzt
-						(damit etpetr auch dann gueltige Werte bekommt, wenn zwar korrekturparameter==2 oder 4,
-						aber SSD==NULL ist, was ja bedeutet, dass die T-Korrektur nicht ausgefuehrt wird */
+					/* At the beginning of expositionskorrektur::run, TKORR was set to T
+					(this ensures that etpetr receives valid values ​​even when correction parameters are 2 or 4,
+					but SSD is NULL—which implies that the T-correction is not performed)*/
 					if (EXKORR[i][j]>0.2)
 					{
 						TKORR[i][j] = (split==1) ? 
@@ -1106,9 +1106,9 @@ void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 					}
 					else
 					{
-						/* diese Zeile erfasst auch den Fall, dass es Nacht oder bew�lkt ist,
-							weil dann SSD 0 ist. Bei Tageswerten wird hier nur die Tagesmitteltewmperatur
-							korrigiert -1.609 ist ln(0.2)*/
+						/* This line also accounts for situations where it is nighttime or cloudy,
+							since the sunshine duration (SSD) is 0 in such cases. For daytime values, 
+							the daily mean temperature is adjusted here—-1.609 is the natural logarithm of 0.2.*/
 						/* (1.0-nostrl) will be implemented as security factor: if SSD is >0 for any reason 
 							(even if it is impossible by physics, one could have given a ssd value of > 0 in the input),
 							then the temperature would be depleted in every dark interval */
@@ -1128,7 +1128,7 @@ void expokorrklasse::run(long me, long se,long tg,long mt,long jr)
 
 void expokorrklasse::ClearMemory()
 {
-	/* Tnacht muss freigegeben werden, wenn es erzeugt wurde -> (T!=NULL)&&(InV>720.0) */
+	/* It must be released once it has been generated.-> (T!=NULL)&&(InV>720.0) */
 	if (T)
 	{
 		if (InV>720.0)

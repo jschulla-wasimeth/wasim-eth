@@ -1,4 +1,4 @@
-/*   $Revision: 3 $:  $
+ï»¿/*   $Revision: 3 $:  $
 	$Date: 16.05.10 0:09 $  */
 #include <cstdio>
 #include <cstdlib>
@@ -116,8 +116,8 @@ dx(0),dy(0),entf(0),alpha(0),gamma(0),tst(0),LookUpTable(0)
 	cosbeta   = cos(beta);
 	sinbeta   = sin(beta);
 
-	/* berechnen der rotierten Koordinaten der linken unteren Ecke des Stationengrids
-	(das Ausgabegrid behält seine Eckkordinaten, wiel die Rotation um diese Ecke erfolgt) */
+	/* calculating the rotated coordinates of the bottom-left corner of the station grid
+	(the output grid retains its corner coordinates, since the rotation takes place around this corner) */
 	xlleinrot=xllein;
 	ylleinrot=yllein;
 	RotateCoordinates(&xlleinrot,&ylleinrot,beta);
@@ -526,10 +526,10 @@ void TSplines::BicubicColumnSpline(double **ze,double **y2a)
 
 void TSplines::BicubicRowSpline(double **ze,double **y2a,double **za)
 {
-	/* Es wird nun zunaechst ein Array belegt, dass interpolierte Werte fuer alle Spalten
-	der Inputdaten enthält, aber darin jeweils fuer alle Reihen des Ausgabegrids.
-	Diese Operation muss mit rotierten Koordinaten durchgefuehrt werden,
-	es reicht, wenn sie einmal fuer das gesamte Grid ausgefuehrt wird! */
+	/* First, an array is populated that contains interpolated 
+	values â€‹â€‹for all columns of the input data, 
+	covering all rows of the output grid. This operation 
+	must be performed using rotated coordinates; it only needs to be executed once for the entire grid */
 	for (j=1;j<=ncolsein;j++)
 	{
 		/* copying the y coordinates and the function values and derivatives into the temporary arrays */
@@ -543,7 +543,7 @@ void TSplines::BicubicRowSpline(double **ze,double **y2a,double **za)
 		klo=1;khi=1;
 		if ((equalarea)&&(y[nrowsein]>nodataein+.01))
 		{
-			/* weil das Stations-Netz das Bezugskoordinatensystem enthält, kann man hier auf sinbeta und cobeta verzichten */
+			/* Since the network of stations contains the reference coordinate system, it is possible to dispense with sinbeta and cosbeta here. */
 			x[nrowsein+1]  = x[nrowsein]+cseiny;
 			y[nrowsein+1]  = ze[1][j];
 			y2[nrowsein+1] = y2a[1][j];
@@ -632,13 +632,13 @@ void TSplines::BicubicRowSpline(double **ze,double **y2a,double **za)
 		while (anf<ncolsein) 
 		{
 			anf=end+1;
-			/* suchen Anfang ab letzter end-Position */
+			/* search starting from the last end position */
 			while ((anf<=ncolsein)&&(yNRAbyNCE[i][anf]<nodataein+.01)) 
 			{
 				y2col[anf]=nodataaus;
 				anf++;
 			}
-			/* suchen Ende ab aktueller anf-Position */
+			/* search from current start position to the end */
 			end=anf;
 			while ((end<ncolsein)&&(yNRAbyNCE[i][end+1]>nodataein+.01)) 
 			end++;

@@ -1,4 +1,4 @@
-/*   $Revision: 44 $
+ï»¿/*   $Revision: 44 $
 	$Date: 13.02.11 16:32 $  */
 
 /*
@@ -804,7 +804,7 @@ SCN_ir_radiation(NULL), SCN_snow_throuhfall(NULL), DetailedGlacierParams(0)
 			{
 				(*WSstream) << "WARNING: \n------------- warning: -------------\n"
 					<< "Could not read the optional parameter EnBalScaling (double),\n"
-					<< "for snow melt methods with energy baöance that will be used for scaling the energy balance (i.e. affect melt rates)\n"
+					<< "for snow melt methods with energy balance that will be used for scaling the energy balance (i.e. affect melt rates)\n"
 					<< "Setting default values of 1.0" << "[end-entry]";
 			}
 			tstr = fgets(tstr, _stringsize_, steuerdatei);
@@ -1155,7 +1155,7 @@ SCN_ir_radiation(NULL), SCN_snow_throuhfall(NULL), DetailedGlacierParams(0)
 				ICE=gridinfo[getindex(_ice_firn_)].pointer;
 			}
 
-			// lesen der Parameter für Gletschermodell 
+			// reading parameters for glacier model
 			qfirngridname       = newstring(_stringsize_+1,1);
 			qfirnstatname       = newstring(_stringsize_+1,1);
 			qicegridname        = newstring(_stringsize_+1,1);
@@ -2909,7 +2909,7 @@ double schneemodellklasse::calc_Accu_and_Melt(int i, int j, double temperatur, d
 		if (SURFTEMPINTERPOL)
 		{
 			SurfaceTemperature = SURFTEMPINTERPOL[i][j];
-			if (SurfaceTemperature < 100) // input is probably not in Kelvin but in °C
+			if (SurfaceTemperature < 100) // input is probably not in Kelvin but in Â°C
 			{
 				SurfaceTemperature += 273.16; // convert into Kelvin
 			}
@@ -3006,7 +3006,7 @@ double schneemodellklasse::calc_Accu_and_Melt(int i, int j, double temperatur, d
 				//mk: Adflux in CEB??
 				Adflux = ((4180.0 * (AirTemperature - 273.16)) * P_RAIN[i][j] / (InV*60.0)) + ((2100.0 * (AirTemperature - 273.16)) * P_SNOW[i][j] / (InV*60.0));
 
-				if ((Sliq > 0) || (AirTemperature > 275.16)) // if the snow pack contains liquid water, we assume the surface temperature to be at 0°C. Also, if Air temperature is above 2°C
+				if ((Sliq > 0) || (AirTemperature > 275.16)) // if the snow pack contains liquid water, we assume the surface temperature to be at 0C. Also, if Air temperature is above 2C
 				{
 					SurfaceTemperature = 273.16; // first guess for iterative calculation of surface temperature or limiting when surface temperature is known 
 				}
@@ -3182,7 +3182,7 @@ double schneemodellklasse::calc_Accu_and_Melt(int i, int j, double temperatur, d
 				if (!(bHeatTransferActive && bLayeredSnowActive) || onGlacier)
 				{ // if heat transfer is active, Ebal is always 0 and refreezing is computed in the heat transfer model. This old way of estimating the refreezing is 
 				  // required only because there is no simple way to estimate the refreezing amount. So the usage of the energy balance is only a work around 
-				  // (and by the way: setting the surface temperature to 0°C for conditions when there is any liquid water in the snow pack is a bit awkward in any case)
+				  // (and by the way: setting the surface temperature to 0C for conditions when there is any liquid water in the snow pack is a bit awkward in any case)
 					Mneg = -(Ebal*(Anteil*InV*60.0)) / 337500.0;
 					if ((Mneg > 0.0) && (Sliq>0.0))
 					{
@@ -3300,10 +3300,10 @@ double schneemodellklasse::calc_Accu_and_Melt(int i, int j, double temperatur, d
 						M = RMFkorr*(temperatur-T0)/InVtag;
 					}
 				} else if (methode == 5 || methode == 6 || methode == 7 || methode == 11) { // new snow model extensions (Warscher, 2013)
-					// no sub time steps are required here since surface temperature is kept constant at 0°C and also (positive) energy balances will lead to snow melt and no change in any temperature (wether snow surface nor snow pack temperature)
+					// no sub time steps are required here since surface temperature is kept constant at 0C and also (positive) energy balances will lead to snow melt and no change in any temperature (wether snow surface nor snow pack temperature)
 					if (!SURFTEMPINTERPOL)
 					{ 
-						SurfaceTemperature = 273.16; // melting conditions, so the surface temperature is constant at 0°C or 273.16 K
+						SurfaceTemperature = 273.16; // melting conditions, so the surface temperature is constant at 0C or 273.16 K
 					} // otherwise the observed surface temperature will be used
 					double VapPresAirSat;
 					if (AirTemperature > 273.16) 
@@ -3317,7 +3317,7 @@ double schneemodellklasse::calc_Accu_and_Melt(int i, int j, double temperatur, d
 					VapPresAir = VapPresAirSat*RLF[i][j];
 					// VapPresSnow = 6.1071 * exp((22.4429*(SurfaceTemperature-273.16))/(172.44+(SurfaceTemperature-273.16)))*1.0;
 					VapPresSnow = 6.1071; // since surface temperature is defined as 273.16, vapor pressure can be set to a constant value as well
-					// since SurfaceTemperature is constant for melting conditions at 0°C, this expression can be pre-calculated instead of using the power function or doing four multiplications each time
+					// since SurfaceTemperature is constant for melting conditions at 0C, this expression can be pre-calculated instead of using the power function or doing four multiplications each time
 					LWout= -0.0000000567*LWOUTcorr*SurfaceTemperature*SurfaceTemperature*SurfaceTemperature*SurfaceTemperature;
 					//LWout = -312.2564; // if surface temperature is const. at 273.16K
 					if (P[i][j] == 0.0) {
@@ -3361,7 +3361,7 @@ double schneemodellklasse::calc_Accu_and_Melt(int i, int j, double temperatur, d
 					
 
 					// calculating wet bulb temperature in order to differentiate between snow melt and sublimation (vaporization), 
-					// which would require much more energy than melt and takes place when wet bulb temperature is below 0°C
+					// which would require much more energy than melt and takes place when wet bulb temperature is below 0C
 					// rough estimation for actual air pressure, using the international elevation equation
 					double airpressure = 1013.25 * pow((1.0 - (0.0065*DHM[i][j])/288.15),5.255);
 					double mixingratio = 0.622*VapPresAir/(airpressure-VapPresAir);
@@ -3412,7 +3412,7 @@ double schneemodellklasse::calc_Accu_and_Melt(int i, int j, double temperatur, d
 						Ebal = 0; // when used again in heat transfer in unsatzonmodel as upper boundary condition
 					}
 
-					if (M < 0) M = 0; // when Ebal is negative (because too much outgoing radiation even for temperatures above 0°C), the negative melt is set to 0
+					if (M < 0) M = 0; // when Ebal is negative (because too much outgoing radiation even for temperatures above 0C), the negative melt is set to 0
 
 					if (!(bHeatTransferActive && bLayeredSnowActive) || onGlacier)
 					{ // if heta transfer is active, we can much better estimate the snow pack temperature
@@ -3933,11 +3933,11 @@ void schneemodellklasse::run1(long me,long se, long tg, long mt, long jr)
 									M = (MF[subbasin] / InVtag + Asnow_akt[subbasin] *RAD[i][j])*(T[i][j] - T0);
 								}
 							}
-							if (M > SSNOW[i][j]) M = SSNOW[i][j]; // es kann nur das schmelzen, was auch da ist!
+							if (M > SSNOW[i][j]) M = SSNOW[i][j]; // only what is actually there can melt!
 							SLIQ[i][j] += M;
 							SSNOW[i][j] -= M;
-							Sliq_max_new = SSNOW[i][j] * CWH;  // Groesse des neuen Wasserspeichers im Schnee 
-							if (Sliq_max_new < SLIQ[i][j]) // Wasserhaltekapazitaet des Schnees erschoepft? There will be real outflow out of the snow
+							Sliq_max_new = SSNOW[i][j] * CWH;  // Size of the new water storage in the snow
+							if (Sliq_max_new < SLIQ[i][j]) // Is the snow's water-holding capacity exhausted? There will be real outflow from the snow.
 							{
 								QSNOW[i][j] = SLIQ[i][j] - Sliq_max_new;  // Abfluss ist Ueberschuss des Wasserspeichers
 								if (M > 0) QSNOW_OUT[i][j] = M;
@@ -3995,10 +3995,10 @@ void schneemodellklasse::run1(long me,long se, long tg, long mt, long jr)
 
 							if (InV > 720.0)
 							{
-								// Aufruf der Routine zur Berechnung der Scheeakkumulation bzw. -schmelze
-								// fuer den hellen und den dunklen Teil des Zeitintervalls. Bei Intervalllaenge
-								// 1440 min wird dabei die Temperaturamplitude zwischen Tag und Nacht (aus
-								// dem Verdunstungsmodell) angewandt. 
+								// Call to the routine for calculating snow accumulation or snowmelt
+								// for the light and dark portions of the time interval. For an interval length
+								// of 1440 minutes, the temperature amplitude between day and night (derived
+								// from the evaporation model) is applied.
 								
 								double local_etrs = 0;
 								double local_energybalance = 0;
@@ -4011,8 +4011,8 @@ void schneemodellklasse::run1(long me,long se, long tg, long mt, long jr)
 							}
 							else
 							{
-								// bei kuerzeren Zeitintervallen wird eh keine Trennung in Tag- und Nachttemperatur
-								// vorgenommen, weshalb der doppelte Aufruf erspart werden kann 
+								// For shorter time intervals, no distinction is made between day and night temperatures anyway,
+								// which is why the redundant call can be omitted.
 								M = calc_Accu_and_Melt(i, j, T[i][j], 1.0, schneeanteil, SSNOW[i][j], SLIQ[i][j], SSTO[i][j], snowtemp, surftemp, etrs, energybalance, 0, false);
 							}
 
@@ -4060,10 +4060,10 @@ void schneemodellklasse::run1(long me,long se, long tg, long mt, long jr)
 
 							if (InV > 720.0)
 							{
-								// Aufruf der Routine zur Berechnung der Scheeakkumulation bzw. -schmelze
-								// fuer den hellen und den dunklen Teil des Zeitintervalls. Bei Intervalllaenge
-								// 1440 min wird dabei die Temperaturamplitude zwischen Tag und Nacht (aus
-								// dem Verdunstungsmodell) angewandt. 
+								// Call to the routine for calculating snow accumulation or snowmelt
+								// for the light and dark portions of the time interval. For an interval length
+								// of 1440 minutes, the temperature amplitude between day and night (derived
+								// from the evaporation model) is applied.
 								double local_etrs = 0;
 								double local_energybalance = 0;
 								Mgl = calc_Accu_and_Melt(i, j, Tnacht[i][j], Anteil_dunkel, schneeanteil, SSNOWGL[i][j], SLIQGL[i][j], SSTOGL[i][j], snowtemp, surftemp, etrs, energybalance, 0, true);
@@ -4075,8 +4075,8 @@ void schneemodellklasse::run1(long me,long se, long tg, long mt, long jr)
 							}
 							else
 							{
-								// bei kuerzeren Zeitintervallen wird eh keine Trennung in Tag- und Nachttemperatur
-								// vorgenommen, weshalb der doppelte Aufruf erspart werden kann 
+								// For shorter time intervals, no distinction is made between day and night temperatures anyway,
+								// which is why the redundant second call can be omitted.
 								Mgl = calc_Accu_and_Melt(i, j, T[i][j], 1.0, schneeanteil, SSNOWGL[i][j], SLIQGL[i][j], SSTOGL[i][j], snowtemp, surftemp, etrs, energybalance, 0, true);
 							}
 							// return values will be used to update the entities depending on used methods
@@ -4111,22 +4111,21 @@ void schneemodellklasse::run1(long me,long se, long tg, long mt, long jr)
 							// }
 
 						}
-						// Achtung; Zufluss zu firn, schnee oder eis speicher richtet sich danach, welche Unterlage unter dem Schnee ist:
-						// Schmelze aus Schnee über Firn geht in den Firnspeicher (wird also eigentlich firnschmelze)
-						// Schmelze aus Schnee ueber Eis bleibt aber im Schneespeicher.
-						// removed on 12.12.2014; Qsnow is added to the firn and qsnowonglac statistics only since it must be left constant for the unglacierized fraction for the soil model as precipitation input
-						//						if (((glacmethode>10)&&(FIRN1[i][j]>0.0))||(ICE[i][j]==2))
+						// Note: The allocation of meltwater to the firn, snow, or ice storage depends on the surface underlying the snow:
+						// Meltwater from snow overlying firn enters the firn storage (effectively becoming firn melt).
+						// Meltwater from snow overlying ice, however, remains in the snow storage.
+						// Removed on 12.12.2014; Qsnow is only added to the 'firn' and 'qsnowonglac' statistics, as it must remain constant for the non-glacierized fractionâ€”serving as a precipitation input for the soil model.						//						if (((glacmethode>10)&&(FIRN1[i][j]>0.0))||(ICE[i][j]==2))
 						//						{
-						//							// auf Firnflächen wird die Schneeschmelze als Firnschmelze betrachtet
-						//							QFIRN[i][j] = QSNOW[i][j]; // auf Firnflächen wird die Schneeschmelze als Firnschmelze betrachtet
-						//							QSNOW[i][j]=0; // und dafuer gibt es keine Schneeschmelze an diesen Flaechen -> wichtig fuer
-						//							// Parallelspeicherkonzept, Firn ist am langsamsten!! und dominiert daher bei einer Schnee-auf-Firn-Situation
+						//							// on firn surfaces, snowmelt is considered to be firn melt
+						//							QFIRN[i][j] = QSNOW[i][j]; // on firn surfaces, snowmelt is considered to be firn melt
+						//							QSNOW[i][j]=0; // and there is no snowmelt in these areas -> important for
+						//							// Parallel storage concept: firn is the slowest!! and therefore dominates in a snow-on-firn situation
 						//							QSNOW_OUT[i][j]=0;
 						//						}
 
 						moltenSnow = Mgl; // in order to limit the total melt to the maximum of snowmelt, icemelt and firnmelt
 
-						// Es liegt kein Schnee mehr und es ist noch nichts geschmolzen worden -> Schmelze von Firn oder Eis
+						// There is no more snow, and nothing has melted yet -> melting of firn or ice
 						if ((T[i][j] > T0) && (SSNOWGL[i][j] <= 0))
 						{
 							double debrisfactor = 1.0;
@@ -4137,9 +4136,9 @@ void schneemodellklasse::run1(long me,long se, long tg, long mt, long jr)
 									debrisfactor = GLACDEB[i][j];
 								}
 							}
-							if (glacmethode == 1)  // einfaches T-Index-Verfahren
+							if (glacmethode == 1)  // simple T-index method
 							{
-								if (ICE[i][j] == 1)  // Eisflaechen 
+								if (ICE[i][j] == 1)  // ice areas
 								{
 									Mgl = dGloabDebrisScaling*debrisfactor*DDFice[subbasin] *(T[i][j] - T0) / InVtag - moltenSnow;
 									if (Mgl>0) QICE[i][j] = Mgl;
@@ -5077,11 +5076,11 @@ void schneemodellklasse::run2(long me,long se, long tg, long mt, long jr)
 
 						// 12.12.2014 removed this section
 						//						// Achtung; Zufluss zu firn, schnee oder eis speicher richtet sich danach, welche Unterlage unter dem Schnee ist:
-						//						// Schmelze aus Schnee über Firn geht in den Firnspeicher (wird also eigentlich firnschmelze)
+						//						// Schmelze aus Schnee Ã¼ber Firn geht in den Firnspeicher (wird also eigentlich firnschmelze)
 						//						// Schmelze aus Schnee ueber Eis bleibt aber im Schneespeicher.
 						//						if (((glacmethode>10)&&(FIRN1[i][j]>0.0))||(ICE[i][j]==2))
 						//						{
-						//							// auf Firnflächen wird die Schneeschmelze als Firnschmelze betrachtet
+						//							// auf FirnflÃ¤chen wird die Schneeschmelze als Firnschmelze betrachtet
 						//							//	QFIRN[i][j] += QSNOW[i][j]*icevalue; // take into account the glacierized fraction only
 						//							QFIRN[i][j] += QSNOW[i][j]; // take into account the glacierized fraction only
 						//							// for remaining snow storage balance, do take into account the unglacierized fraction only
@@ -5220,11 +5219,11 @@ void schneemodellklasse::run2(long me,long se, long tg, long mt, long jr)
 					{
 						double glacierizedPart = glacierlist[i].CellCntGlacerized / (glacierlist[i].CellCntGlacerized + glacierlist[i].CellCntBare);
 
-						Qice[i] = zoneQICE[i].sx / zoneQICE[i].RelCellSum; // -> Gesamtschmelze vom EIS fuer das Teilgebiet i (bezogen auf Gesamtfläche des Teilgebietes, nicht nur auf die Gletscher!)
-						Qfirn[i] = zoneQFIRN[i].sx / zoneQFIRN[i].RelCellSum; // -> Gesamtschmelze vom FIRN fuer das Teilgebiet i (bezogen auf Gesamtfläche des Teilgebietes, nicht nur auf die Gletscher!)
-						//			  Qsnow[i] = zoneQSNOW[i].sx/zoneQSNOW[i].RelCellSum; // -> Gesamtschmelze vom SNOW fuer das Teilgebiet i (bezogen auf Gesamtfläche des Teilgebietes, nicht nur auf die Gletscher!)/
+						Qice[i] = zoneQICE[i].sx / zoneQICE[i].RelCellSum; // -> Total melt from ice for sub-area i (relative to the total area of â€‹â€‹the sub-area, not just the glaciers!)
+						Qfirn[i] = zoneQFIRN[i].sx / zoneQFIRN[i].RelCellSum; // -> Total melt from the firn for sub-area i (relative to the total area of â€‹â€‹the sub-area, not just the glaciers!)
+						//			  Qsnow[i] = zoneQSNOW[i].sx/zoneQSNOW[i].RelCellSum; // -> Total snowmelt for sub-area i (relative to the total area of â€‹â€‹the sub-area, not just the glaciers!)
 						// now with a separate statistics for snow melt on glaciers
-						Qsnow[i] = zoneQSnowOnGlac[i].sx / zoneQSnowOnGlac[i].RelCellSum; // -> Gesamtschmelze vom SNOW fuer das Teilgebiet i (bezogen auf Gesamtfläche des Teilgebietes, nicht nur auf die Gletscher!)/
+						Qsnow[i] = zoneQSnowOnGlac[i].sx / zoneQSnowOnGlac[i].RelCellSum; // -> Total snowmelt for sub-area i (relative to the total area of â€‹â€‹the sub-area, not just the glaciers!)
 
 						double step = InV / 60.0;
 						// since a disappeared glacier would result in division by zero, we set the components to 0 in that cases

@@ -1,4 +1,4 @@
-/*   $Revision: 114 $ 
+ï»¿/*   $Revision: 114 $ 
 	$Date: 22.02.11 21:03 $  */
 
 /*
@@ -355,7 +355,7 @@ Namen und die geographischen Koordinaten ein */
 				ss << parameter.c_str();
 				ss >> WriteDoubleGrids;
 			}
-			else if (parameter.find("WriteNetcdfGrids") != std::string::npos) {
+			else if (parameter.find("WriteNetcdfGrids") != std::string::npos || parameter.find("WriteNetCdfGrids") != std::string::npos || parameter.find("WriteNetCDFGrids") != std::string::npos) {
 				std::stringstream ss;
 				parameter = parameter.substr(parameter.find("=") + 1);
 				ss << parameter.c_str();
@@ -1248,8 +1248,8 @@ void defaultini::GetIrrigTable(int version)
 			findeabschnitt(_irrigation_table_);
 			fscanf(steuerdatei,"%d",&usenr);
 			
-			/* Erzeugen und initialisieren der Bewässerungstabelle. Die Werte werden in
-	defaultini aus der Steuerdatei eingelesen */
+			/* Create and initialize the irrigation table. The values â€‹â€‹are read into
+	defaultini from the control file.*/
 			irrigationtable = (irrigationtabletype*)calloc(usenr+1,sizeof(irrigationtabletype));
 			for (i=1;i<=usenr;i++)
 			{
@@ -1257,9 +1257,9 @@ void defaultini::GetIrrigTable(int version)
 				irrigationtable[i].Code = i;
 			}
 			
-			/* im nicht genutzten ersten Element des irrigationtable-Arrays wird die gesamtzahl an codes
-	festgehalten um beim spaeteren Zugriff diesen Wert noch zu kennen und um beim Freigeben
-	keinen Fehler zu provozieren */
+			/* The total number of codes is stored in the unused first element of the irrigationtable array; 
+			this ensures the value is available for later access and 
+			prevents errors during deallocation.*/
 			irrigationtable[0].Code = usenr;
 			
 			for (i=1;i<=usenr;i++)
@@ -1358,7 +1358,7 @@ void defaultini::GetIrrigTable(int version)
 									sscanf(scheme,"%lf",&endamount);
 									if (!strstr(scheme,"every")) irrigationtable_error(i);
 									sprintf(scheme,"%s",strstr(scheme,"every")+strlen("every")+1);
-									sscanf(scheme,"%ld",&timestep);
+									sscanf(scheme,"%d",&timestep);
 									/* now filling the rrigation table using an internal calendar (without 02/29) */
 									irrigationtable[i].month[actindex] =startmonth;
 									irrigationtable[i].day[actindex]   =startday;
@@ -1409,7 +1409,7 @@ void defaultini::GetIrrigTable(int version)
 										sscanf(scheme,"%d",&times);
 										if (!strstr(scheme,"every")) irrigationtable_error(i);
 										sprintf(scheme,"%s",strstr(scheme,"every")+strlen("every")+1);
-										sscanf(scheme,"%ld",&timestep);
+										sscanf(scheme,"%d",&timestep);
 										/* now filling the rrigation table using an internal calendar (without 02/29) */
 										irrigationtable[i].tabcnt = actindex+times-1; /* first: there are only two known entries (start and end date) */
 										irrigationtable[i].month  = (long*)realloc(irrigationtable[i].month,(irrigationtable[i].tabcnt+1)*sizeof(long));
@@ -1580,9 +1580,9 @@ Deshalb wird diese Routine ohne Parameter aufgerufen. */
 	if (mpi_rank == 0)
 	{
 		(*WSstream) << "ranking zones from " << (*p_gridinfo)[1].name << " for " << instanzname << "[end-entry]";
-		zzone = (statrecord *)calloc(maxzonenzahl, sizeof(statrecord));  /* maxzonenzahl = 8000 zones */
+		zzone = (statrecord *)calloc(maxzonenzahl + 1, sizeof(statrecord));  /* maxzonenzahl = 8000 zones */
 		if (!zzone) speichererror(1);
-		zzarray = (Tzarray *)calloc((size_t)maxzonenwert, sizeof(Tzarray)); /* zones codes up to max. 32767 (maxzonenwert) */
+		zzarray = (Tzarray *)calloc((size_t)maxzonenwert + 1, sizeof(Tzarray)); /* zones codes up to max. 32767 (maxzonenwert) */
 		if (!zzarray) speichererror(1);
 		FirstLastCol = (firstlast *)calloc(nrows + 1, sizeof(firstlast));
 		zzone[0].n = 0.0;
@@ -1601,7 +1601,7 @@ Deshalb wird diese Routine ohne Parameter aufgerufen. */
 				{
 					if (FirstLastCol[i].First == 0) FirstLastCol[i].First = j;
 					FirstLastCol[i].Last = j;
-					zonenid = (int)zn[i][j] + 0.5;
+					zonenid = (int)(zn[i][j] + 0.5);
 					if ((zonenid<0) || (zonenid>maxzonenwert))
 					{
 						(*WSstream) << "FATAL: invalid zone code in " << gridinfo[2].name
@@ -2047,13 +2047,13 @@ void defaultini::generateMultiLayerLanduse()
 }
 
 void defaultini::generateMultiLayerParameterGrids(int numlayers)
-/* erzeugt aus der Landnutzung die folgenden Grids:
-Wurzeltiefe			WURZ, 
-Vegetationsbedeckungsgrad VBG,
-Blattflaechenindex	LAI,
+/* creates from land use grid and land use table the following grids:
+root depth			WURZ, 
+vegetation coverage degree VBG,
+laef area index	LAI,
 SurfaceResistance	RSC,
 SurfaceResistance	RSI,
-Rahigkeitslänge		Z0
+roughness length	Z0
 */
 {
 	int i,j;
@@ -2608,7 +2608,7 @@ Rahigkeitslänge		Z0
 									{
 										if (lv<=LUtable[use].getNumFixPoints())
 										{
-											// hier wird MTSTART mit -1 für alle dynamischen Punkte belegt, ansonsten mit dem gültigen Julian Day
+											// Here, MTSTART is assigned a value of -1 for all dynamic points; otherwise, it is assigned the valid Julian Day.
 											if ((LUtable[use].GetForcingThreshold(lv)<0)||(starttagnr >= LUtable[use].GetJulianDay(lv)))
 											{
 												MTSTART[layer][i][j][lv] = LUtable[use].GetJulianDay(lv)+(int)(LUtable[use].GetAltDep(lv)*(DHM[i][j]-400.0));
@@ -4088,9 +4088,9 @@ void defaultini::analyze_regions(int regioindex)
 	if (mpi_rank == 0)
 	{
 		(*WSstream) << "ranking regions from " << gridinfo[regioindex].name << " for " << instanzname << "[end-entry]";
-		zzone = (statrecord *)calloc(maxzonenzahl, sizeof(statrecord));
+		zzone = (statrecord *)calloc(maxzonenzahl + 1, sizeof(statrecord));
 		if (!zzone) speichererror(1);
-		zzarray = (Tzarray *)calloc((size_t)maxzonenwert, sizeof(Tzarray));
+		zzarray = (Tzarray *)calloc((size_t)maxzonenwert + 1, sizeof(Tzarray));
 		if (!zzarray) speichererror(1);
 		zzone[0].n = 0.0;
 		zzone[0].sx = 0.0;
@@ -4105,7 +4105,7 @@ void defaultini::analyze_regions(int regioindex)
 			{
 				if (zn[i][j] != nodata)
 				{
-					zonenid = (int)REGION1[i][j] + 0.5;
+					zonenid = (int)(REGION1[i][j] + 0.5);
 					if ((zonenid<1) || (zonenid>maxregionenwert))
 					{
 						(*WSstream) << "FATAL: invalid region code in " << gridinfo[regioindex].name
@@ -6314,14 +6314,14 @@ double defaultini::get_hmax()
 }
 
 
-/* Berechnen der aktuellen Pflanzenparameter je nach Vegetationszustand in Abhängigkeit 
-vom Julianischen Tag und der Landnutzung u ggf. der Höhe oder Temperatur.
-Das ist wichtig zur Berechnung der Verdunstung ueber die nutzbare
-Feldkapazitaet nFK und ueber den Inhalt des Bodenspeichers SB.
-nach der Berechnung der Wurzeltiefe werden nFK und SB neu berechnet,
-ebenso SSP uns SBalt. Auch der unterhalb der ehemals durchwurzelten Zone
-(bei Ernte) noch verbliebene Bodenspeicher mit SB<1 wird separat
-neu in nFKia und SBia verwaltet */
+/* Calculating current plant parameters based on the vegetation state, 
+as a function of the Julian day, land use, andâ€”where applicableâ€”elevation or temperature.
+This is essential for calculating evapotranspiration, taking into account the 
+usable field capacity (nFK) and the soil moisture storage content (SB).
+Following the calculation of the root depth, the nFK and SB values â€‹â€‹are recalculated, 
+as are the SSP (readily available soil water) and SBalt (previous soil moisture storage) values. 
+Furthermore, the soil moisture storage remaining below the zone that was previously 
+penetrated by roots (e.g., at the time of harvest)â€”where SB < 1â€”is managed separately as nFKia and SBia.*/
 
 void defaultini::int_tvar_params(long me,long st, long tg, long mt, long jr, int InV,
 double **SBalt,double **SSP,
@@ -6429,10 +6429,10 @@ double **nFKia,double **SBia)
 		if ((LUSE)&&(SBalt)&&(SSP)&&(nFKia)&&(SBia)) /* nur dann, wenn auch ein Landnutzungsgrid eingelesen wurde, sollen die nFK und SB-Werte neu berechnet werden */
 		{
 
-			/* fuer jede Landnutzungsform wird nun die aktuelle Wurzeltiefe berechnet.
-		Dabei werden die Knickpunkttage auf die Hoehe umgerechnet.
-		Anschliessend wird daraus die nutzbare Feldkapazitaet und der aktuelle
-		Inhalt des Bodenspeichers neu berechnet */
+			/* For each land-use type, the current root depth is now calculated.
+				In this process, the "inflection-point days" (Knickpunkttage) are 
+				converted into a corresponding depth value. Subsequently, the usable 
+				field capacity and the current content of the soil moisture store are recalculated based on this.*/
 
 			int tagnr=0;
 			for (k=1;k<monat;k++) tagnr += mon[k]; tagnr += (int)tag;
@@ -6503,8 +6503,8 @@ double **nFKia,double **SBia)
 									VEGSTOP[layer][i][j] = LUtable[use].GetVegStop(WSstream,tag,monat,jahr,DHM[i][j],layer,i,j);
 								}
 								
-								/* 1 cm Wurzeltiefe wird als Minimum erachtet (Einfluss der Evaporation)
-						in nFK ist immer soviel Wasser, wie 1 cm Wurzeltiefe entspricht */
+								/* A root depth of 1 cm is considered the minimum (due to the influence of evaporation);
+								the available field capacity (nFK) always contains an amount of water corresponding to a 1 cm root depth.*/
 								if (WURZ[layer][i][j] < double(0.01)) WURZ[layer][i][j]  = double(0.01);
 								if (VBG[layer][i][j]  < double(0))    VBG[layer][i][j]   = double(0); 
 								else if (VBG[layer][i][j] > double(1)) VBG[layer][i][j] = double(1.0);
@@ -6527,45 +6527,45 @@ double **nFKia,double **SBia)
 
 						}
 
-						/* nun Berechnen der Werte für nFK und SB, eventuell noch SSP ? */
+						/* nun Berechnen der Werte fÃ¼r nFK und SB, eventuell noch SSP ? */
 						/* nFK entspricht dem maximalen Speicherinhalt des Bodenspeichers */
 						nFKalt  = nFK[i][j];
 
 						nFK[i][j] = (double)nFK[i][j]*((double)Wurz/(double)WURZ[wurzindex][i][j]);
 
-						/* wenn nFK groesser wird (Wurzeln wachsen), dann muss untersucht werden,
-				ob unterhalb der alten Wurzelgrenze Wassergehalt bei Feldkapazitaet herrschte,
-				oder ob, aus alten, bereits geernteten  Pflanzenbestaenden etwa,
-				auch dieser Bodenbereich noch nicht bis nFK gesaettigt ist.
-				Aus der Bodenfeuchte im alten Wurzelbereich und im neuen Bereich wird dann
-				eine neue Bodenfeuchte berechnet. */
+						/* As the available field capacity (nFK) increases (due to root growth), 
+						it must be determined whether the soil below the previous root zone was 
+						already at field capacity, or whetherâ€”perhaps due to the presence of previous, 
+						already-harvested cropsâ€”this soil layer has not yet reached its available field capacity. 
+						A new soil moisture value is then calculated based on the soil moisture 
+						levels in both the original and the newly expanded root zones.*/
 						if (nFK[i][j] > nFKalt) /* Wurzeln wachsen */
 						{
 							if (nFK[i][j] <= (nFKalt+nFKia[i][j]))
 							{
-								/* SB (rel. Bodenfeuchte bezogen auf nFK) ist eine Mischkonzentration des
-						durchwurzelten und des nicht durchwurzelten Bodens */
+								/* SB (relative soil moisture expressed as a percentage of the usable field capacity) 
+								is a composite concentration representing both the rooted and the unrooted soil.*/
 								SB[i][j]    = (nFKalt*SB[i][j]+(nFK[i][j]-nFKalt)*SBia[i][j])/nFK[i][j];
 								nFKia[i][j]-= nFK[i][j]-nFKalt;
-								/* SBia[i][j] bleibt so, wie es ist, es ist nur noch auf die kleiner gewordene nFKia bezogen */
+								/* SBia[i][j] remains as it is; it is now simply referenced to the reduced nFKia.*/
 							}
 							else
 							{
-								/* Wurzeln wachsen bis unterhalb des nicht bis FC gesaettigten nFKia-Teils */
+								/* Roots grow down to below the portion of the soil profile that is not yet saturated to field capacity (FC) */
 								SB[i][j]    = (nFKalt*(SB[i][j]-1.0)+nFKia[i][j]*(SBia[i][j]-1.0)+nFK[i][j])/nFK[i][j];
-								nFKia[i][j] = 0.0; /* der Speicher beachtenswerter inaktiver Bodenfeuchte verschwindet */
-								SBia[i][j]  = 1.0; /* sicherheitshalber wird inaktive relative Bodenfeuchte SBia (bez. auf nFKia) auf 1.0 gesetzt */
+								nFKia[i][j] = 0.0; /* the reservoir of significant inactive soil moisture disappears */
+								SBia[i][j]  = 1.0; /* as a precaution, the inactive relative soil moisture SBia (referenced to nFKia) is set to 1.0 */
 							}
 						}
-						else /* Wurzeln "schrumpfen" (Ernte, Ende der Vegetationsperiode) */
+						else /* Roots "shrink" (harvest, end of the growing season) */
 						{
-							/* neue nFK ist bereits berechnet worden,
-				neue SB bleibt gleich der alten, hier werden nun aber
-				SBia und nFKia veraendert */
+							/* The new nFK has already been calculated;
+							the new SB remains the same as the old one, but
+							SBia and nFKia are now being modified.*/
 							if (nFK[i][j]<nFKalt)
-							/* im Falle der Gleichheit von nFKalt und nFK
-				wird bei nFKia[i][j]==0 der Divisor 0, das darf nicht passieren.
-				da nFKia >= 0 und nFKalt - nFK immer >0 ist, wird der Divisor nie <= 0 */
+							/* In the case where nFKalt and nFK are equal,
+							if nFKia[i][j] == 0, the divisor becomes 0, which must not happen.
+							Since nFKia >= 0 and nFKalt - nFK is always > 0, the divisor will never be <= 0.*/
 							{
 								SBia[i][j] = (nFKia[i][j]*SBia[i][j]+(nFKalt-nFK[i][j])*SB[i][j])/
 								(nFKia[i][j]+nFKalt-nFK[i][j]);
@@ -6644,8 +6644,8 @@ double **nFKia,double **SBia)
 //    if yes, start calculating Forcing units
 // 5) check, if the forcing units exceed the maximum F* given as parameter in the LUtable. 
 //    If yes, set TSTART-Parameter
-// ACHTUNG: funktioniert nur mit Tagesschrittweite, denn diese Berechnung wird nur im letzten Intervall 
-// des Tages mit dem dann geltenden Temperaturwert durchgeführt. Für Stundenwerte oder längere Zeitintervalle
+// ATTENTION: only works with a daily time step, as this calculation is performed exclusively during the final 
+// interval of the day, using the temperature value applicable at that time. For hourly values â€‹â€‹or longer time intervals
 void defaultini::CalculateDynamicPhenology(int tagnr,int numlayers)
 {
 	int i,j;
@@ -6724,8 +6724,8 @@ void defaultini::CalculateDynamicPhenology(int tagnr,int numlayers)
 									if ((LUtable[use].GetMethod()==5)||(LUtable[use].GetMethod()==6))
 									{
 										int nextJDindex=1;
-										// ermitteln der Stützstelle, für die als nächstes ein STarttag berechnet werden muss
-										// for method 6 we use both, TSTART and MTSTART
+										// Determine the support point for which a start date must next be calculated.
+										// For method 6, we use both TSTART and MTSTART.
 										while ((MTSTART[layer][i][j][nextJDindex]<tagnr)
 										&&(MTSTART[layer][i][j][nextJDindex]>0)
 										&&(MTSTART[layer][i][j][nextJDindex+1]>nodata+1))
@@ -6841,15 +6841,15 @@ void defaultini::CalculateDynamicPhenology(int tagnr,int numlayers)
 							// if yes, check if Forcing units are sufficent to set the day, if not check if maximum
 							// day is reached
 							int nextJDindex=1;
-							// ermitteln der Stützstelle, für die als nächstes ein STarttag berechnet werden muss
-							// --> entfällt, wenn dieser Wert nicht -1 ist oder tagnr > dem JD für die Stützstelle ist
+							// determining the reference point for which a start day must next be calculated
+							// --> omitted if this value is not -1 or if tagnr is greater than the JD for the interpolation point
 							while ((MTSTART[layer][i][j][nextJDindex]<tagnr)
 							&&(MTSTART[layer][i][j][nextJDindex]>0)
 							&&(MTSTART[layer][i][j][nextJDindex+1]>nodata+1))
 							{
 								nextJDindex++;
 							}
-							// was, wenn aktueller Tag >= Stützstelle, aber MTSTART noch -1 --> dann MTSTART auf JD setzen
+							// what if the current day >= reference point, but MTSTART is still -1 --> then set MTSTART to JD
 							if ((LUtable[use].GetJulianDay(nextJDindex)<=tagnr)
 									&&(LUtable[use].GetForcingThreshold(nextJDindex)>0))
 							{
@@ -6916,7 +6916,7 @@ void defaultini::CalculateDynamicPhenology(int tagnr,int numlayers)
 									) 
 							{
 								int nextJDindex=1;
-								// ermitteln der Stützstelle, für die als nächstes ein STarttag berechnet werden muss
+								// determining the reference point for which a start day must next be calculated
 								// for method 6 we use both, TSTART and MTSTART
 								while ((MTSTART[layer][i][j][nextJDindex]<tagnr)
 								&&(MTSTART[layer][i][j][nextJDindex]>0)
@@ -7052,9 +7052,9 @@ void defaultini::CalculateDynamicPhenology(int tagnr,int numlayers)
 }
 
 
-//   Berechnen der aktuellen Pflanzenparameter je nach Vegetationszustand in Abhängigkeit 
-//   vom Julianischen Tag und der Landnutzung u ggf. der Höhe oder Temperatur.
-//   hier in der Version für Richards.
+//   Calculation of current plant parameters based on the vegetation state, 
+//   as a function of the Julian day, land use, andâ€”where applicableâ€”elevation or temperature.
+//   This version is for the Richards equation.
 void defaultini::int_tvar_params(long me,long st, long tg, long mt, long jr,int InV)
 {
 	int i,j,k,tstart;
@@ -7524,7 +7524,7 @@ void defaultini::ClearMemory()
 	this->ClearMemoryGridStatistics();
 	for (int i=1;i<=2+gridanzahl;i++)
 	{
-		// check, ob Stack belegt ist, wenn ja, dann auch den Stack löschen
+		// Check whether the stack is occupied; if so, clear the stack as well.
 		free_matrix(gridinfo[i].pointer, gridinfo[i].nrl, gridinfo[i].nrh, 1, ncols, nrows);
 		if (gridinfo[i].stackpointer != NULL)
 		{
@@ -9919,7 +9919,7 @@ void defaultini::MakeHRUs(int &doSpinUp,int &doTemperaturePreSpinUp,int &repeatC
 								<<"[end-entry]";
 							throw(1031);
 						}
-						sprintf(cID,"%s%04.0lf'",cID,transformedValue);
+						sprintf(cID + strlen(cID), "%04.0lf'", transformedValue); // sprintf(cID,"%s%04.0lf'",cID,transformedValue);
 					}
 				}
 				// try to add the sID to the Map
@@ -12707,9 +12707,9 @@ SOILtabletype::~SOILtabletype()
 
 void SOILtabletype::LookUpTableGenerationTMod(int layer,double factor)
 {
-	// temperatures are linearly distributed between -10°C and 0°C with 0°C beeing the 0-index already which is valid for temperatures at and above 0°+C
-	SE_T[layer][0]=1.0; // water saturation is 1 at and above 0°C
-	dEOverdT[layer][0]=0; // no energy change above 0°C
+	// temperatures are linearly distributed between -10 C and 0 C with 0 C beeing the 0-index already which is valid for temperatures at and above 0 +C
+	SE_T[layer][0]=1.0; // water saturation is 1 at and above 0 C
+	dEOverdT[layer][0]=0; // no energy change above 0 C
 	Ts_RelTheta[layer][0]=abs(PhaseChngMinTemp); // temperature shift for rel theta at or below below 0 limited to the actual regarded temperature
 	double dT=PhaseChngMinTemp/anz_T;
 
@@ -12930,7 +12930,7 @@ void SOILtabletype::initialize(wasim::mystream *WSstream,std::string row,int ver
 				theta_h = new dp[levels+1];
 				h_tab   = new dp[levels+1];
 
-// set in constructor already				anz_T=10000; // 0.01°C between 0 and -10°C
+// set in constructor already				anz_T=10000; // 0.01 C between 0 and -10 C
 				SE_T      = new dp[levels+1]; // lookup table for relative saturation as a function of temperature (per soil layer!)
 				dEOverdT  = new dp[levels+1]; // lookup table for internal energy change (per soil layer!)
 				Ts_RelTheta = new dp[levels+1]; // lookup table for temperature shifts
@@ -13018,7 +13018,7 @@ void SOILtabletype::CalcKOfSE(int offset,double *k_sat_of_SE,double *SE_sl,doubl
 			// version 1.0
 
 
-			// this type of direct index addressing is dangerous but a little bit faster than the interpolation above, it works best for anz_T = 10000 (0.01°C steps in the array)
+			// this type of direct index addressing is dangerous but a little bit faster than the interpolation above, it works best for anz_T = 10000 (0.01 C steps in the array)
 			// k_sat_of_SE[i] = ksat_SE[i][int(anz_T*SE_sl[i])];
 
 			// version 1.1
@@ -13087,7 +13087,7 @@ void SOILtabletype::CalcdEOverdT(double *dEOverdT_sl,double *temper_sl,double *t
 			}
 			else if (temper_sl[i]<PhaseChngMinTemp)
 			{
-				dEOverdT_sl[i]=0.0; // below PhaseChngMinTemp(e.g. -10.0°C) we assume total ice saturation, so no phase change energy si needed here
+				dEOverdT_sl[i]=0.0; // below PhaseChngMinTemp(e.g. -10.0 C) we assume total ice saturation, so no phase change energy si needed here
 			}
 			else
 			{
@@ -13109,7 +13109,7 @@ void SOILtabletype::CalcdEOverdT(double *dEOverdT_sl,double *temper_sl,double *t
 					int indexup=indexlow+1;
 					dEOverdT_sl[i] = dEOverdT[i][indexup]*fraction + dEOverdT[i][indexlow]*(1.0-fraction);
 				
-					// this type of direct index addressing is dangerous but a little bit faster than the interpolation above, it works best for anz_T = 10000 (0.01°C steps in the array)
+					// this type of direct index addressing is dangerous but a little bit faster than the interpolation above, it works best for anz_T = 10000 (0.01 C steps in the array)
 	//				dEOverdT_sl[i] = dEOverdT[i][int(-(anz_T/10.0)*temper_sl[i])];
 				}
 
@@ -13131,7 +13131,7 @@ void SOILtabletype::CalcSEanddEOverdT(int offset,double* SE_sl, double *dEOverdT
 			}
 			else if (temper_sl[i+offset] <= this->PhaseChngMinTemp)
 			{
-				SE_sl[i+offset] = 0.0; // below -10.0 °C we assume total ice saturation
+				SE_sl[i+offset] = 0.0; // below -10.0 C we assume total ice saturation
 				dEOverdT_sl[i+offset] = 0.0; // alle ice thawed when soil temperature si > 0, so no phase change energy is needed
 			}
 			else
@@ -13160,9 +13160,9 @@ void SOILtabletype::CalcSEanddEOverdT(int offset,double* SE_sl, double *dEOverdT
 					int indexup = indexlow + 1;
 					SE_sl[i+offset] = SE_T[i][indexup] * fraction + SE_T[i][indexlow] * (1.0 - fraction);
 					dEOverdT_sl[i+offset] = dEOverdT[i][indexup] * fraction + dEOverdT[i][indexlow] * (1.0 - fraction);
-					// this type of direct index addressing is dangerous but a little bit faster than the interpolation above, it works best for anz_T = 10000 (0.01°C steps in the array
+					// this type of direct index addressing is dangerous but a little bit faster than the interpolation above, it works best for anz_T = 10000 (0.01 C steps in the array
 					// SE_sl[i] = SE_T[i][int(-(anz_T/10.0)*temper_sl[i])]; // range from 0 to 10000, since temper may vary from 0 to -10
-					// this type of direct index addressing is dangerous but a little bit faster than the interpolation above, it works best for anz_T = 10000 (0.01°C steps in the array)
+					// this type of direct index addressing is dangerous but a little bit faster than the interpolation above, it works best for anz_T = 10000 (0.01 C steps in the array)
 					// dEOverdT_sl[i] = dEOverdT[i][int(-(anz_T/10.0)*temper_sl[i])];
 
 					// old without lookup table: 
@@ -13185,7 +13185,7 @@ void SOILtabletype::CalcSE(double* SE_sl,double *temper_sl,double factor,double 
 			}
 			else if (temper_sl[i]<=this->PhaseChngMinTemp)
 			{
-				SE_sl[i]=0.0; // below -10.0 °C we assume total ice saturation
+				SE_sl[i]=0.0; // below -10.0 C we assume total ice saturation
 			}
 			else
 			{
@@ -13208,7 +13208,7 @@ void SOILtabletype::CalcSE(double* SE_sl,double *temper_sl,double factor,double 
 					// is done now with a lookup table
 					SE_sl[i] = SE_T[i][indexup]*fraction + SE_T[i][indexlow]*(1.0-fraction);
 				
-					// this type of direct index addressing is dangerous but a little bit faster than the interpolation above, it works best for anz_T = 10000 (0.01°C steps in the array
+					// this type of direct index addressing is dangerous but a little bit faster than the interpolation above, it works best for anz_T = 10000 (0.01 C steps in the array
 	//				SE_sl[i] = SE_T[i][int(-(anz_T/10.0)*temper_sl[i])]; // range from 0 to 10000, since temper may vary from 0 to -10
 				
 					// old without lookup table: 
@@ -13725,7 +13725,7 @@ void SOILtabletype::initialize(wasim::mystream *WSstream,std::string row,std::st
 		theta_h = new dp[levels+1];
 		h_tab   = new dp[levels+1];
 
-// set in constructor already		anz_T=10000; // 0.01°C between 0 and -10°C
+// set in constructor already		anz_T=10000; // 0.01 C between 0 and -10 C
 		SE_T      = new dp[levels+1]; // lookup table for relative saturation as a function of temperature (per soil layer!)
 		dEOverdT  = new dp[levels+1]; // lookup table for internal energy change (per soil layer!)
 		Ts_RelTheta = new dp[levels+1]; // lookup table for temperature shifts

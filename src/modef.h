@@ -358,7 +358,7 @@ private:
 
 	// heat transfer parameters
 	double *nfactor;	// a vector of coefficients which are applied to the air temperature to get the surface temperature as boundary condition for the heat transport model
-	double nf_freezing,nf_thawing; // alternative n-factors per land use type: specific values for temperatures above and below 0°C which will be used if no monthly values are available
+	double nf_freezing,nf_thawing; // alternative n-factors per land use type: specific values for temperatures above and below 0C which will be used if no monthly values are available
 	
 	// ArcVeg Parameters
 	double ArcVegInFactFull; // Inundation scaling factor for full inundation
@@ -617,9 +617,9 @@ private:
 	double *DryThermalConduct; // dry thermal conductivity in W/(m*K) (or J/(m*s*K) --> 1J = 1Ws)
 	double KMinFrozenSoil;    // reduced k_sat (minimum hydraulic conductivity for fully frozrn soils)
 	double lnKMinFrozenSoil;    // log. value of KMinFrozenSoil as used in the calculation of the effective k-value
-	double PhaseChngMinTemp;  // minimum temperature, we want to be accounted for for phase change calculation, usually -10.0°C
+	double PhaseChngMinTemp;  // minimum temperature, we want to be accounted for for phase change calculation, usually -10.0C
 	double drySoilThermalCondEff; // effective (constant) thermal conductivity for the soil particles part for saturated soil
-	double WaterThermalCondEff; // effective (constant) thermal conductivity for the water part for saturated soil of > 0°C
+	double WaterThermalCondEff; // effective (constant) thermal conductivity for the water part for saturated soil of > 0C
 	
 	int anz_T; // number of look-Up-table entries for SE(T) table and dEoverdT-Table
 public:
@@ -752,7 +752,7 @@ public:
 		return drySoilThermalCondEff;
 	};
 
-	double getWaterThermalCondEff(int i,double LambdaWater) // effective (constant) thermal conductivity for the water part for saturated soil of > 0°C
+	double getWaterThermalCondEff(int i,double LambdaWater) // effective (constant) thermal conductivity for the water part for saturated soil of > 0C
 	{
 		if (WaterThermalCondEff <= 0) 
 		{

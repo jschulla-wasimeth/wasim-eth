@@ -1,4 +1,4 @@
-
+﻿
 /*
 (c) 1995-2015 by Joerg Schulla
 */
@@ -38,10 +38,10 @@ void meteointerpol::set_hour_offset(double p_hour_offset)
 
 void meteointerpol::getdatetime(long *me,long *se,long *tg,long *mt,long *jr)
 {
-	/* Die uebergebenen Parameter werden mit dem aktuell in der
-	Instanz gueltigen Zeit (jahr,Monat,tag und stunde) geladen.
-	So koennen andere Teilmodelle mit den fuer die Interpolation gueltigen Zeiten
-	versorgt werden */
+	/* The passed parameters are populated with the time values 
+	​​(year, month, day, and hour)
+	currently valid for the instance. This allows other sub-models to be provided
+	with the time values ​​applicable for interpolation. */
 	*me = minute;
 	*se = stunde;
 	*tg = tag;
@@ -64,7 +64,7 @@ void meteointerpol::parametereingabe(void)
 	if (index(instanzname," ")>0)  instanzname = substr(instanzname,1,index(instanzname," ")-1);
 	sprintf(tstr,"[%s]",instanzname);
 
-	/* suchen des richtigen Abschnittes in der Steuerdatei anhand des Namens der Meteogroesse */
+	/* searching for the correct section in the control file based on the name of the meteorological variable */
 	findeabschnitt(tstr);
 	fscanfln(steuerdatei,"%d",&methode,"1 [idw], 2 [regress], [3] [idw+regr], 4 [thiessen] 5 [bilinear] 6 [BIGRES] 7 [bicubic spline] 8 [SPLINERES] 9 [ReadGrid] 10 [EDR from station data] 11 [IDW + EDR from station data] 12 [Thiessen combines with elevation gradient] for ",tstr);
 	if ((methode==6)||(methode==8)) statfilecnt=2; else statfilecnt=1;
@@ -290,17 +290,17 @@ double **dist,double **v)
 	}
 
 	do
-	{ /* ueberlesen des ersten Satzes, der die Datenart kennzeichnet */
+	{ /* skipping the first sentence, which identifies the data type */
 		meteosatz=fgets(meteosatz, linelength,statfile);
 		i=strlen(meteosatz); if (i==0) i=1;
 	} 
-	while (meteosatz[i-1]!='\n'); /* wenn der reservierte Speicher fuer den Satz zu kurz war, weiter lesen */
+	while (meteosatz[i-1]!='\n'); /* if the memory reserved for the record was too small, continue reading */
 
-	/* hier stehen die Hoehen drin */
+	/* the heights are listed here */
 	meteosatz=fgets(meteosatz, linelength,statfile);
 	(*anz)=0;
-	/* spaltenanalyse anhand der Hoehenangaben */
-	/* Weglesen der ersten 4 Spalten oder 5 fuer das Datum */
+	/* Column analysis based on height values ​​*/
+	/* Skip the first 4 columns, or 5 if the date is included */
 	std::string row(meteosatz);
 	
 	int idx = 0;
@@ -349,13 +349,13 @@ double **dist,double **v)
 	}
 
 
-	/* fuer meteosatz reicht auch ein kuerzerer Satz aus */
+	/* for a weather-related sentence, a shorter sentence also suffices */
 	//  meteosatz=t_meteosatz;
 	if (meteosatz) free(meteosatz); 
 	meteosatz=(char*)calloc((20*((*anz)+5+numAddCol))> linelength ?20*((*anz)+5+numAddCol): linelength,sizeof(char));
 	t_meteosatz=meteosatz;
 
-	/* nun belegen der arrays mit der richtigen Anzahlvon Feldern */
+	/* now populate the arrays with the correct number of elements */
 	*h  = (double *)calloc((*anz)+1,sizeof(double)); if (!*h) speichererror(1);
 	*xk = (double *)calloc((*anz)+1,sizeof(double)); if (!*xk) speichererror(1);
 	*yk = (double *)calloc((*anz)+1,sizeof(double)); if (!*yk) speichererror(1);
@@ -373,13 +373,13 @@ double **dist,double **v)
 	}
 
 	do
-	{ /* ueberlesen des ersten Satzes, der die Datenart kennzeichnet */
+	{ /* skipping the first sentence, which identifies the data type */
 		meteosatz=fgets(meteosatz, linelength,statfile);
 		i=strlen(meteosatz); if (i==0) i=1;
 	} 
-	while (meteosatz[i-1]!='\n'); /* wenn der reservierte Speicher fuer den Satz zu kurz war, weiter lesen */
+	while (meteosatz[i-1]!='\n'); /* if the memory reserved for the record was too small, continue reading */
 
-	/* Einlesen der Stationshoehen aus der 2. anetzzeile */
+	/* Reading the station elevations from the second line of the network file */
 	fscanf(statfile,"%s%s%s%s",js,ms,ts,ss);
 	if (*useMinutes) fscanf(statfile, "%s", mins);
 	for (i=1;i<=numAddCol;i++) fscanf(statfile,"%s",js); /* reading the headers of add. columns away */
@@ -389,7 +389,7 @@ double **dist,double **v)
 		(*h)[i] = atof(ss);
 	}
 
-	/* Einlesen der x-Koordinate aus der 3. anetzzeile */
+	/* Reading the x-coordinate from the 3rd line of the anetz file*/
 	fscanf(statfile,"%s%s%s%s",js,ms,ts,ss);
 	if (*useMinutes) fscanf(statfile, "%s", mins);
 	for (i=1;i<=numAddCol;i++) fscanf(statfile,"%s",js); /* reading the headers of add. columns away */
@@ -425,8 +425,8 @@ void meteointerpol::finddateanetz(FILE *statfile,char *statfilename,
 	int i,j;
 	char dummy[100];
 
-	/* Suchen des Anfangsdatums in der statfile
-datei */
+	/* Searching for the start date in the 
+	statfile file*/
 	(*WSstream) << "looking for starting date "<< wasim::setw(2) << taga<<"."<< wasim::setw(2) << monata<<"."<<jahra<<" "<< wasim::setw(2) << stundea<<":"<< wasim::setw(2) << minutea<<" for "<<instanzname<<" in "<<statfilename<<"[end-entry]";
 
 	if ((statfile = fopen(statfilename,"rb"))==NULL)
@@ -435,17 +435,17 @@ datei */
 		throw(49);
 	}
 
-	/* es wird ein meteosatz weniger vorgespult, als Kopfzeilen da sind, weil dann beim Suchen
-	immer erst ein meteosatz weggelesen wird (der naemlich schon fuer das Datum angelesen wurde
-	aber beim erstenmal noch gar nicht gelesen wurde */
+	/* The number of weather records skipped forward is one less than the number of header lines, 
+	because each search operation consumes one weather record (specifically, the 
+	one that was already accessed to check the date, but which had not yet been fully read during the initial pass). */
 	for (i=1;i<=4;i++)  
 	{
 		do
-		{ /* ueberlesen der ersten 4 Saetze mit */
+		{ /* skipping the first 4 sentences, including*/
 			meteosatz=fgets(meteosatz,(20*anz)>_stringsize_?20*anz:_stringsize_,statfile);
 			j=strlen(meteosatz); if (j==0) j=1;
 		} 
-		while (meteosatz[j-1]!='\n'); /* wenn der reservierte Speicher fuer den Satz zu kurz war, weiter lesen */
+		while (meteosatz[j-1]!='\n'); /* if the memory reserved for the record was too small, continue reading */
 	}
 	// meteosatz=fgets(meteosatz,(20*anz)>_stringsize_?20*anz:_stringsize_,statfile);
 	for (j=1;j<=anz;j++) v[j] = -fehlwert - 1.0;
@@ -501,7 +501,7 @@ void meteointerpol::finddategridlist(FILE *statfile,char *statfilename,
 	int i,j;
 	char dummy[100];
 
-	// Suchen des Anfangsdatums in der statfile datei 
+	// Searching for the start date in the statfile
 	(*WSstream) << "looking for starting date "<<taga<<"."<<monata<<"."<<jahra<<" for "<<instanzname<<" in "<<statfilename<<"[end-entry]";
 
 	if ((statfile = fopen(statfilename,"rb"))==NULL)
@@ -510,10 +510,10 @@ void meteointerpol::finddategridlist(FILE *statfile,char *statfilename,
 		throw(49);
 	}
 
-	// es wird ein meteosatz weniger vorgespult, als Kopfzeilen da sind, weil dann beim Suchen
-	// immer erst ein meteosatz weggelesen wird (der naemlich schon fuer das Datum angelesen wurde
-	// aber beim erstenmal noch gar nicht gelesen wurde 
-
+	// We skip one fewer meteorological record than there are header lines, because the search process
+	// always consumes one meteorological record (specifically, the one that was already read
+	// to determine the date—though it hadn't actually been read yet during the very first pass).
+	
 	for (i=1;i<=4;i++)  
 	{
 		do
@@ -524,7 +524,7 @@ void meteointerpol::finddategridlist(FILE *statfile,char *statfilename,
 		while (meteosatz[j-1]!='\n'); // wenn der reservierte Speicher fuer den Satz zu kurz war, weiter lesen 
 	}
 
-	// von ganz fr�her meteosatz=fgets(meteosatz,(20*anz)>_stringsize_?20*anz:_stringsize_,statfile);
+	// von ganz früher meteosatz=fgets(meteosatz,(20*anz)>_stringsize_?20*anz:_stringsize_,statfile);
 	// 20.05.2007 for (j=1;j<=anz;j++) v[j] = -fehlwert - 1.0;
 
 	while ( (! feof(statfile)) && ! ( (*tg == taga) && (*mt == monata)	&& (*jr == jahra) && (*se == stundea) && (*me == minutea)))
@@ -655,8 +655,8 @@ void meteointerpol::nextrecord()
 {
 	int nr;
 	long int stundet,tagt,monatt,jahrt;
-	/* die idhw-Methode bildet aus idw und regress ein gewichtetes Mittel
-	Deshalb werden beide Eingabedateien benoetigt */
+	/* The IDHW method calculates a weighted average based on IDW and regression;
+	therefore, both input files are required. */
 	if ((methode==1)||(methode==3)||(methode==4)||(methode==5)||(methode==6)||(methode==7)||(methode==8)||(methode==10)||(methode==11)||(methode==12)) 
 	{
 		for (nr=0;nr<statfilecnt;nr++) 
@@ -957,10 +957,9 @@ void meteointerpol::nextrecordregress(int nr)
 	if (((jf*jahr+mf*monat+df*tag+hf*stunde+minf*minutee)>=endtime)&&(nr==1))
 	{
 		if (methode!=3)
-		/* wenn methode == 3 ist, dann wird vorher schon nextrecordanetz durchgefuehrt,
-	wobei die stunde schon weitergesetzt wurde, was hier zum vorzeitigen Erkennen
-	des Endes fuehren wurde. Deshalb braucht und darf diese Abfrage im modus 3 nicht
-	durchgefuehrt (zu) werden */
+			/* If method == 3, then 'nextrecordanetz' has already been executed, which has
+	already advanced the hour; this would lead to a premature detection of the
+	end. Therefore, this check must not—and need not—be performed in mode 3. */
 		ende = true;
 	}
 	if (!ende)
@@ -1056,46 +1055,46 @@ or if the actual location doesnt belong to any region -------------- */
 	if ((!WEIGHT)||((WEIGHT)&&(nearestregion_index<=0)))
 	{
 		if (a[region][1] < -fehlwert) return -fehlwert - 1.0;
-		/* Das Regress-Programm schreibt einen Fehlwert fuer den Anstieg der untersten Geradein die
-	Regress-Datei, wenn alle Daten Fehlwerte waren, deshalb kann hier dann sofort ein Fehlwert
-	zurueckgeliefert werden, wenn a[1] ein Fehlwert ist */
+		/* The regression program writes a missing value for the slope of the lowest straight 
+		line into the regression file if all data points were missing values; 
+		therefore, a missing value can be returned immediately if a[1] is a missing value. */
 		if ((af[region] >= -fehlwert)&&(x!=nodata)&&(y!=nodata))
 		{
 			if (z > igo[region])
-			/* oberste Gerade */
+			/* topmost straight line*/
 			wert[0] = (double)( af[region] + bf1[region]*x + bf2[region]*y - a[region][1] + a[region][3] + b[region][3]*z);
 			else
 			{
 				if (z < igu[region])
-				/* unterste Gerade */
+				/* bottommost straight line*/
 				{
 					wert[0] = (double)( af[region] + bf1[region]*x + bf2[region]*y /* - a[1] + a[1]*/ + b[region][1]*z);
 				}
 				else
 				{
-					/* mittlere Gerade */
+					/* median line*/
 					wert[0] = (double)( af[region] + bf1[region]*x + bf2[region]*y - a[region][1] + a[region][2] + b[region][2]*z);
 				}
 			}
 		}
-		else /* wenn in der Regression alle Werte gleich waren (z.B. alle == 0),
-			dann stehen in den Parametern fuer die areale Regression nur
-			-999 - Werte drin -> dann sollen keine Interpolationen aus
-			arealen Regressionen berechnet werden  */
+		else /* If all values ​​in the regression were identical (e.g., all == 0),
+			then the parameters for the areal regression will consist solely
+			of -999 values; in such cases, no interpolations based on
+			areal regressions should be calculated. */
 		{
 			if (z > igo[region])
-			/* oberste Gerade */
+			/* topmost straight line*/
 			wert[0] = (double)( a[region][3] + b[region][3]*z);
 			else
 			{
 				if (z < igu[region])
-				/* unterste Gerade */
+				/* bottommost straight line */
 				{
 					wert[0] = (double)( a[region][1] + b[region][1]*z);
 				}
 				else
 				{
-					/* mittlere Gerade */
+					/* median line */
 					wert[0] = (double)( a[region][2] + b[region][2]*z);
 				}
 			}
@@ -1170,7 +1169,7 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 	double     syi,sx1i,sx2i,sx1i2,sx1ix2i,sx2i2,sx1iyi,sx2iyi;
 	double     minh[3],maxh[3],hdiff[3];
 
-	/* statistische berechnung und Einzeinen der Punkte und regressionsgeraden */
+	/* statistical calculation and plotting of the points and regression lines */
 	for (int ber=1;ber<=2;ber++)
 	{
 		sx[ber]   = 0.0 ;
@@ -1185,7 +1184,7 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 
 	for (int i=1;i<=anzahl[nr];i++)
 	{
-		/* Fehlwerte werden nicht mit gerechnet */
+		/* Missing values ​​are not included in the calculation */
 		if (value[nr][i] > -fehlwert) 
 		{
 			int ber=1;
@@ -1196,7 +1195,7 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 			sx2[ber] += hoehe[nr][i]*hoehe[nr][i];
 			sy2[ber] += value[nr][i]*value[nr][i];
 			sxy[ber] += hoehe[nr][i]*value[nr][i];
-			if (n[ber]==1) /* der erste Wert initialisiert die Register zum feststellen der Hoehenausdehnung */
+			if (n[ber]==1) /* the first value initializes the registers for determining the vertical extent */
 			{
 				minh[ber] = hoehe[nr][i];
 				maxh[ber] = hoehe[nr][i];
@@ -1228,7 +1227,7 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 	// looking for overlapping stations
 	for (int i=1;i<=anzahl[nr];i++)
 	{
-		/* Fehlwerte werden nicht mit gerechnet */
+		/* Missing values ​​are not included in the calculation */
 		if  (value[nr][i] > -fehlwert) 
 		{
 			if ((hoehe[nr][i] == xmaxunten)&&((overlap>0)||(n[2]==1)) )
@@ -1275,7 +1274,7 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 
 	for (int i=1;i<=2;i++)
 	{
-		/* wenn die Stationen zu eng aneinander liegen, werden Cluster gebildet */
+		/* If the stations are located too close to one another, clusters are formed. */
 		hdiff[i] = maxh[i]-minh[i];
 		if ((hdiff[i] < clusterlimit)&&(n[i]>1)) 
 		{
@@ -1310,9 +1309,9 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 	// now the partial sums for calculating the regression parameters are known...
 	// estimating parameters now
 
-	/* 0 = nur Anetz, 1=Anetz und Klimastationen */
+	/* 0 = Anetz only, 1 = Anetz and climate stations */
 	if ((n[1]==0)&&(n[2]==0))
-	{ /* zu wenige Werte */
+	{ /* too few values*/
 		a[nr+1][1] = -fehlwert-1;
 		b[nr+1][1] = -fehlwert-1;
 		a[nr+1][2] = -fehlwert-1;
@@ -1327,10 +1326,10 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 			double quotient=0;
 			if (n[m]>1)  quotient=(sx2[m]-((sx[m])*(sx[m]))/n[m]);
 			if (quotient!=0)
-			{ /* quotient wird null, wenn entweder
-		nur ein Wert da ist, durch dan man natuerlich keine Gerade legen kann,
-		oder wenn beide Werte exakt die Gleiche Abszisse haben, was zu einem
-		unendlich grossen Anstieg fuehren wuerde */
+			{ /* The quotient becomes zero if either
+		there is only one value—through which, naturally, no straight line can be drawn—
+		or if both values ​​have the exact same abscissa, which would result in
+		an infinitely large slope */
 				b[nr+1][m] = (sxy[m]-(sx[m]*sy[m])/n[m])/quotient;
 				a[nr+1][m] = (sy[m]-b[nr+1][m]*sx[m])/n[m];
 			}
@@ -1340,12 +1339,12 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 				a[nr+1][m] = -fehlwert-1;
 			}
 		}
-		/* Wenn ein Bereich nur einen Wert hat, der andere aber mehr, wird eine Verbindungsgerade */
+		/* If one range has only a single value while the other has more, a connecting straight line is created */
 		if (n[1]==0) 
-		{ /* unten kein Wert */
+		{ /* no value below */
 			if (n[2]==1) 
 			{
-				/* nur ein Punkt ueberhaupt, Senkrechte definieren */
+				/* only one point in total, define a vertical line */
 				a[nr+1][2]=sy[2]; 
 				b[nr+1][2]=0; 
 				a[nr+1][1]=sy[2]; 
@@ -1355,7 +1354,7 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 			{
 				if (n[2]>1) 
 				{
-					/* oben eine echte Gerade, Parameter unten uebernehmen */
+					/* a proper straight line above; adopt the parameters below */
 					a[nr+1][1]=a[nr+1][2];
 					b[nr+1][1]=b[nr+1][2];
 				}
@@ -1367,7 +1366,7 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 			{
 				if (n[2]==0) 
 				{
-					/* nur ein Punkt unten, oben nichts, eine Senkrechte definieren*/
+					/* only one point at the bottom, nothing at the top; define a vertical line */
 					a[nr+1][2]=sy[1]; 
 					b[nr+1][2]=0; 
 					a[nr+1][1]=sy[1]; 
@@ -1377,7 +1376,7 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 				{
 					if (n[2]>1) 
 					{
-						/* obere Gerade bis igufix legen, dann verbinden zu unterem Punkt */
+						/* position the upper straight line up to 'igufix', then connect it to the lower point */
 						b[nr+1][1]=(a[nr+1][2]+lowerinversionfix*b[nr+1][2]-sy[1])/(lowerinversionfix-sx[1]);
 						a[nr+1][1]=a[nr+1][2]+lowerinversionfix*(b[nr+1][2]-b[nr+1][1]);
 					}
@@ -1389,7 +1388,7 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 				{
 					if (n[2]==0) 
 					{
-						/* unten eine echte Gerade, Parameter oben uebernehmen */
+						/* below, a proper straight line; use the parameters from above */
 						a[nr+1][2]=a[nr+1][1];
 						b[nr+1][2]=b[nr+1][1];
 					}
@@ -1397,7 +1396,7 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 					{
 						if (n[2]==1) 
 						{
-							/* obere Gerade bis igufix legen, dann verbinden zu unterem Punkt */
+							/* Align the upper straight line with the igufix, then connect it to the lower point. */
 							b[nr+1][2]=(a[nr+1][1]+lowerinversionfix*b[nr+1][1]-sy[2])/(lowerinversionfix-sx[2]);
 							a[nr+1][2]=a[nr+1][1]+lowerinversionfix*(b[nr+1][1]-b[nr+1][2]);
 						}
@@ -1406,7 +1405,7 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 			}
 		}
 
-		/* Errechnen der inversionsgrenze */
+		/* Calculating the inversion limit */
 		if ((a[nr+1][2]>-fehlwert) && ((b[nr+1][2]-b[nr+1][1])!=0))  igo[nr+1] = (a[nr+1][2]-a[nr+1][1]) / (b[nr+1][1]-b[nr+1][2]);
 		else igo[nr+1]=lowerinversionfix;
 		igu[nr+1] = 0;
@@ -1426,7 +1425,7 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 		a[nr+1][2] = (a[nr+1][1]  + igu[nr+1]*(b[nr+1][1]-b[nr+1][2]));
 	}
 	else
-	{ /* es gibt nur 2 Geraden, die erste ist 0,0 */
+	{ /* There are only 2 straight lines; the first one is 0,0. */
 		a[nr+1][3] = a[nr+1][2];
 		b[nr+1][3] = b[nr+1][2];
 		a[nr+1][2] = a[nr+1][1];
@@ -1467,7 +1466,7 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 			}
 			residual[i]=a[nr+1][1]+delta;
 
-			/* zum Ermitteln der Reststreuung in bezug auf die Hoehenregression */
+			/* for determining the residual variance with respect to the height regression*/
 
 			n[nr]   += 1;
 			sx2[nr] += delta*delta;
@@ -1477,11 +1476,11 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 
 	if ((n[nr]>3)) // only for real regression without fix lapse rate we will calculate the areal regression
 //	if ((n[nr]>3)&&(lapserate<-9998)) // only for real regression without fix lapse rate we will calculate the areal regression
-	{ /* Ermitteln der Ausgleichsflaeche */
+	{ 
 		n[nr]=0;  sx1i=0; sx2i=0; sx1i2=0; sx1ix2i=0; sx2i2=0; syi=0; sx1iyi=0; sx2iyi=0;
 		for (int i=1;i<=anzahl[nr];i++)
-		{ /* Summenbildung */
-			/* nur die gueltigen Werte werden gezaehlt */
+		{ /* summing up */
+			/* only the valid values ​​are counted*/
 			if (value[nr][i] > -fehlwert)
 			{
 				n[nr]   += 1;
@@ -1495,8 +1494,8 @@ void meteointerpol::CalculateRegressionParameters(int nr)
 				sx2iyi  += ykoord[nr][i]*residual[i];
 			}
 		}
-		/* Parameterschaetzung von af, bf[1] und bf[2] */
-		/* belegung der Vektoren (spaltenweise)*/
+		/* parameter estimation af, bf[1] und bf[2] */
+		/* assignment of the vectors (column-wise)*/
 		double va[4],vb[4],vc[4];
 		va[1] = n[nr];    vb[1] = sx1i;      vc[1] = sx2i;
 		va[2] = sx1i;     vb[2] = sx1i2;     vc[2] = sx1ix2i;
@@ -1615,11 +1614,11 @@ double meteointerpol::getidw_anisotropisch(int nr,double x,double y,double *entf
 			}
 		}
 	}
-	/* da alle Entfernungen reziprokiert wurden, sind sie nun nur dann zugelassen,
-	wenn sie groesser als das entsprechend der selben Formel reziprokierte
-	maxentf sind. war value[k] ein Fehlwert oder entf[k]>maxentf, dann ist nun
-	entf[k]=0, was ein Ausscheiden nach sich zieht*/
-	if (summeentf==0) wert = -fehlwert - 1.0; /* waren alle Werte Fehlwerte, so wird ein Fehlwert zurueckgeliefert */
+	/* since all distances have been subjected to a reciprocal transformation, 
+	they are now only considered valid if they are greater than the value obtained 
+	by applying the same reciprocal formula to maxentf. if value[k] was a missing 
+	value or if entf[k] > maxentf, then entf[k] is now set to 0, which results in its exclusion */	
+	if (summeentf==0) wert = -fehlwert - 1.0; /* if all values ​​were missing values, a missing value is returned */
 	else
 	{
 		for (k=1;k<=(anzahl[nr]);k++)
@@ -1637,7 +1636,7 @@ double meteointerpol::getidw(int nr,double x,double y,double *entf)
 	double  dx,dy,wert;
 	double summeentf;
 	summeentf = wert = 0;
-	/* schleife je nach Wichtung */
+	/* loop, depending on the weighting*/
 	if (wi==2000)
 	{
 		pt = &(value[nr][0]);
@@ -1714,11 +1713,11 @@ double meteointerpol::getidw(int nr,double x,double y,double *entf)
 			}
 		}
 	}
-	/* da alle Entfernungen reziprokiert wurden, sind sie nun nur dann zugelassen,
-	wenn sie groesser als das entsprechend der selben Formel reziprokierte
-	maxentf sind. war value[k] ein Fehlwert oder entf[k]>maxentf, dann ist nun
-	entf[k]=0, was ein Ausscheiden nach sich zieht*/
-	if (summeentf==0) wert = -fehlwert - 1.0; /* waren alle Werte Fehlwerte, so wird ein Fehlwert zurueckgeliefert */
+	/* since all distances have been subjected to a reciprocal transformation, 
+	they are now only considered valid if they are greater than the value obtained by 
+	applying the same reciprocal formula to maxentf. if value[k] was a missing value or 
+	if entf[k] > maxentf, then entf[k] is now set to 0, which results in its exclusion */	
+	if (summeentf==0) wert = -fehlwert - 1.0; /* if all values ​​were missing values, a missing value is returned */
 	else
 	{
 		for (k=1;k<=(anzahl[nr]);k++)
@@ -1733,8 +1732,8 @@ double meteointerpol::getthiessen(int nr,double x,double y,double *entf)
 	double *pe,*pt,*px,*py; 
 	double  dx,dy,wert;
 	double summeentf;
-	/* Wenn in der Interpolation kein richtiger Wert gefunden wird,
-	wird der Fehlwert zurueckgeliefert */
+	/* If no valid value is found during interpolation,
+	the error value is returned */
 	wert = -fehlwert - 1.0;
 	summeentf=1e20;
 	/* schleife je nach Wichtung */
@@ -1765,8 +1764,8 @@ double meteointerpol::getThiessenWithLapseRate(double x,double y,double elevatio
 {
 	double  dx,dy,dist,result;
 	double mindist=1e20;
-	/* Wenn in der Interpolation kein richtiger Wert gefunden wird,
-	wird der Fehlwert zurueckgeliefert */
+	/* If no valid value is found during interpolation,
+	the error value is returned */
 	result = -fehlwert - 1.0;
 	for (int i=1;i<=anzahl[0];i++)
 	{
@@ -1779,24 +1778,24 @@ double meteointerpol::getThiessenWithLapseRate(double x,double y,double elevatio
 			{
 				if (upperinversionfix>-9998.0)
 				{
-					if (hoehe[0][i]<=upperinversionfix) // Stationsh�he unter igo
+					if (hoehe[0][i]<=upperinversionfix) // Station elevation below IGO
 					{
-						if (elevation<=upperinversionfix)  // aktuelle Zelle auch unter igo => entspricht Methode 12 ohne upperlapserate
+						if (elevation<=upperinversionfix)  // current cell also under igo => corresponds to method 12 without upperlapserate
 						{
 							result=value[0][i]+(elevation-hoehe[0][i])*lapserate;
 						}
-						else // aktuelle Zelle oberhalb igo
+						else // current cell above igo
 						{
 							result=value[0][i]+(upperinversionfix-hoehe[0][i])*lapserate + (elevation-upperinversionfix)*upperlapserate;
 						}
 					}
-					else // stationsh�he �ber igo
+					else // station elevation above IGO
 					{
-						if (elevation>upperinversionfix)  // aktuelle Zelle auch �ber igo 
+						if (elevation>upperinversionfix)  // aktuelle Zelle auch über igo 
 						{
 							result=value[0][i]+(elevation-hoehe[0][i])*upperlapserate;
 						}
-						else // aktuelle Zelle unterhalb igo
+						else // current cell below igo
 						{
 							result=value[0][i] + (upperinversionfix-hoehe[0][i])*upperlapserate + (elevation-upperinversionfix)*lapserate;
 						}
@@ -1819,12 +1818,12 @@ double meteointerpol::getThiessenWithLapseRate(double x,double y,double elevatio
 
 
 double meteointerpol::getszenkorr(int i,int j,double x,double y)
-/* getszenkorr dient dazu, den fuer den aktuellen Punkt und den aktuellen Zeitpunkt
-gueltigen Szenarium-Korrekturwert aus den Klimaszenarien zu extrahieren. Es findet
-in dieser Routine keine zeitliche Interpolation statt, das wird in run() erledigt, da die
-zeitliche Interpolation fuer alle Rasterpunkte des Interpolationsfeldes gilt. Die zeitlich
-interpolierten Szenarienwerte werden jeweils im 16. Element (index 15) der Szenarienarrays gespeichert.
-Es wird jeweils der der Interpolationsstelle am naechsten liegende Szenariumwert zurueckgeliefert. */
+/* getszenkorr is used to extract the scenario correction value—valid for a given 
+location and point in time—from the climate scenarios. No temporal interpolation 
+takes place within this routine; that is handled in run(), as the temporal interpolation 
+applies to all grid points within the interpolation field. The temporally interpolated 
+scenario values ​​are stored in the 16th element (index 15) of the respective scenario arrays. 
+The function returns the scenario value closest to the interpolation point. */ 
 {
 	int k;
 	double entf;
@@ -2016,15 +2015,17 @@ void meteointerpol::ConstructGridFromStationCoordinates(int nr)
 	SecondDerivative = matrix(1,StatMeshNumRows,1,StatMeshNumCols);
 	CoordXStatR      = matrix(1,StatMeshNumRows,1,StatMeshNumCols);
 	CoordYStatR      = matrix(1,StatMeshNumRows,1,StatMeshNumCols);
-	/* hier m�ssen dann die Koordinaten entsprechend der Spalten/Reihenzuordnung der Stationen aus der Liste rein! */
-	for (i=1;i<=StatMeshNumRows;i++)
-	for (j=1;j<=StatMeshNumCols;j++)
+	/* The coordinates corresponding to the column/row assignment of the stations from the list must be entered here! */
+	for (i = 1; i <= StatMeshNumRows; i++)
 	{
-		CoordXStatR[i][j]=xkoord_rot[0][StatArray[j-1][i-1]];
-		CoordYStatR[i][j]=ykoord_rot[0][StatArray[j-1][i-1]];
-		StationIndexGrid[i][j]=StatArray[j-1][i-1];
-	}
-	if (methode==8) result2=matrix(mpistartrow,mpiendrow,1,ncols,nrows);
+		for (j = 1; j <= StatMeshNumCols; j++)
+		{
+			CoordXStatR[i][j] = xkoord_rot[0][StatArray[j - 1][i - 1]];
+			CoordYStatR[i][j] = ykoord_rot[0][StatArray[j - 1][i - 1]];
+			StationIndexGrid[i][j] = StatArray[j - 1][i - 1];
+		}
+	}	
+	if (methode == 8) result2 = matrix(mpistartrow, mpiendrow, 1, ncols, nrows);
 
 	/* constructor for the bicubic spline class */
 	Spline = new TSplines(CoordXStatR,CoordYStatR,CoordXR,CoordYR,
@@ -2613,7 +2614,7 @@ void meteointerpol::RotateCoordGrids()
 			{
 				if (CoordX[i][j]!=nodata)
 				{
-					/* berechnen der Entfernung */
+					/* calculating the distance */
 					dx = (CoordX[i][j]-xll);
 					dy = (CoordY[i][j]-yll);
 					entf = sqrt(dx*dx+dy*dy);
@@ -2621,9 +2622,9 @@ void meteointerpol::RotateCoordGrids()
 					if (dx==0.0)
 					alpha = dy > 0.0 ? Pi/2.0 : -Pi/2.0;
 					else alpha = atan2(dy,dx);
-					/* Winkel nach rechts drehen um Aniotropiewinkel */
+					/* Rotate to the right by the anisotropy angle */
 					beta = alpha - anisoneig;
-					/* neue Koordinaten */
+					/* new coordinates */
 					CoordXR[i][j] = xll+cos(beta)*entf;
 					CoordYR[i][j] = yll+sin(beta)*entf;
 				}
@@ -2647,11 +2648,11 @@ void meteointerpol::RotateStationCoordiantes()
 	double  dx,dy;
 	wi = (int)floor(1000.0*wichtung);
 
-	/* Wenn eine Anisotropie im IDW-Verfahren beruecksichtigt werden soll, dann muessen die Stationen
-	und die Koordinaten aller Gridpunkte nun um den Winkel der Neigung der Anisotropieellipsenhauotachse
-	gedreht werden. Dieser Winkel anisoneig muss zwischen -90 und +90 Grad liegen. Ob eine Anistotropie vorliegt,
-	wird anhand aniso, dem Achsenverhaeltnis der Anisotropieellipse bestimt, welches 1.0 ist, wenn keine
-	Anisotropie vorliegt */
+	/* If anisotropy is to be taken into account in the IDW method, the stations and the coordinates of 
+	all grid points must be rotated by the angle representing the inclination of the major axis of the 
+	anisotropy ellipse. This angle, 'anisoneig', must be between -90 and +90 degrees. The presence of 
+	anisotropy is determined by 'aniso'—the axis ratio of the anisotropy ellipse—which is equal 
+	to 1.0 when no anisotropy is present. */
 	xkoord_rot = (double**)calloc(statfilecnt+1,sizeof(double*)); if (!xkoord_rot) speichererror(1);
 	ykoord_rot = (double**)calloc(statfilecnt+1,sizeof(double*)); if (!ykoord_rot) speichererror(1);
 	for (s=0;s<statfilecnt;s++)
@@ -2707,7 +2708,7 @@ void meteointerpol::run(long vgl_minute,long vgl_stunde,long vgl_tag,long vgl_mo
 	double  wert,wert2;
 	int    i,j,k,mi;
 	double gradient; /* xcolumne, yrow */
-	double  szenkorr;  /* der fuer einen Punkt zeitlich und raeumlich aus den Szenariowerten interpolierte Wert */
+	double  szenkorr;  /* the value interpolated in terms of time and space from the scenario values ​​for a given point */
 	bool NewGrid = true;
 
 	if ((jahr!=vgl_jahr)||(monat!=vgl_monat)||(tag!=vgl_tag)||(stunde!=vgl_stunde) || (minute != vgl_minute))
@@ -2937,7 +2938,7 @@ if ((methode==10)||(methode==11))
 			//      if (zn[i][j] != nodata)
 			if (((CoordX[i][j]>=xmin) && (CoordX[i][j] <= xmax) && (CoordY[i][j] >= ymin) && (CoordY[i][j] <= ymax))&&(zn[i][j] != nodata)&&(mpi_rank==MPIREG[i][j]) && !(doSpinUp && HRUMaster[i][j]==nodata))
 			{
-				if ((methode==2)||(methode==10)) { /* hoehenabhaengige Regression, hat als einzige Methode nicht die Abfrage auf gleichewerte und kommt deshalbals erste */
+				if ((methode==2)||(methode==10)) { /* height-dependent regression; as the only method that does not include a check for identical values, it is therefore the first to be applied */
 					if (WEIGHT)	{
 						gradient = a[rarray[(int)(REGION[1][i][j])]][1];
 					} else {
@@ -2961,8 +2962,8 @@ if ((methode==10)||(methode==11))
 #pragma omp critical
 								(*WSstream) << "WARNING:  at x=" << CoordXR[i][j] << ", y=" << CoordYR[i][j] << " " << _suchradius_ << "[end-entry]";
 							}
-						} else if ((methode==3)||(methode==11)) { /* Kombination aus IDW und hoehenabhaengiger Regression */
-							/* wenn in Methode 3 gleichewerte true ist, dann heisst das, dass auch die Gradienten 0 sind, also nur die Ergebnisse von IDW zaehlen */
+						} else if ((methode==3)||(methode==11)) { /* Combination of IDW and elevation-dependent regression */
+							/* If `gleichewerte` is `true` in method 3, it means that the gradients are also 0; consequently, only the results from IDW are taken into account. */
 							if (WEIGHT) gradient = a[rarray[(int)(REGION[1][i][j])]][1];
 							else        gradient = a[1][1];
 							if (gradient >= -fehlwert) /* interpolate only, if the gradient is valid in the actual region (else: take old values) */
@@ -3013,7 +3014,7 @@ if ((methode==10)||(methode==11))
 							}
 							else
 								result[i][j] = result[i][j]+dhm[i][j]*result2[i][j];
-						} else if (methode==12) {/* Thiessen-Polygone with applied elevation lapse rate */
+						} else if (methode==12) {/* Thiessen-Polygones with applied elevation lapse rate */
 							if (upperlapserate>-9998)
 							{
 								result[i][j] = getThiessenWithLapseRate(CoordX[i][j],CoordY[i][j],dhm[i][j],lapserate,upperinversionfix,upperlapserate);
@@ -3024,11 +3025,13 @@ if ((methode==10)||(methode==11))
 							}
 						}
 					}
-					else  /* wenn alle Werte Fehlwerte sind, ist gleichewerte==1, dann soll keine Interpolation stattfinden,
-				es gelten die alten Daten, ansonsten, wenn alle Werte der Eingabedatei (bis auf die Stationen mit Fehlwerten)
-				gleich sind (f�r alle Stationen), dann wird jetzt gesucht, welche Station keinen Fehlwert hat (und
-				angenommen, dass dann alle anderen Stationen mit gueltigen Werten auch diesen Wert haben, denn gleichewerte
-				wurde beim Einlesen gesetzt als Ergebnis der Pruefung auf Gleichheit aller gueltigen Werte */
+					else 	/* If all values ​​are missing, then gleichewerte == 1 (all values ​​are identical), 
+							and no interpolation should take place; the existing data remains in effect. Otherwise, 
+							if all values ​​in the input file (excluding stations with missing values) are identical 
+							(across all stations), the system identifies which station has a valid (non-missing) 
+							value—proceeding on the assumption that all other stations with valid data share this 
+							same value, as the gleichewerte flag was set during the data-reading phase based on a 
+							check for equality among all valid values. */
 					{
 						for (mi=1;mi<=(anzahl[0]);mi++) /* alle Stationen durchsuchen */
 						{
@@ -3121,17 +3124,17 @@ void meteointerpol::WriteResultGrid()
 }
 
 double meteointerpol::getsinglepoint(double xc,double yr,double zh,double *entf)
-/* Diese Methode liefert das Interpolationsergebnis nur fuer eine einzige
-Stelle mit den Koordinaten x=xc, y=yr, z=zh zurueck. Das wird bei der Korrektur der
-Niederschlagsstationswerte genutzt */
+/* This method returns the interpolation result for only a single 
+location with the coordinates x=xc, y=yr, z=zh. 
+This is used when correcting the values ​​from precipitation stations. */
 {
 	double xw,temp,entfernung;
 	double xcrot,yrrot;
 	int i,j,k;
 	double  dx,dy;
-	double  szenkorr;  /* der fuer einen Punkt zeitlich und raeumlich aus den Szenariowerten interpolierte Wert */
+	double  szenkorr;  /* the value interpolated in terms of time and space from the scenario values ​​for a given point */
 
-	/* Zeitliche Interpolation der Szenariodaten */
+	/* Temporal interpolation of scenario data */
 	if (szenuse==1)
 	{
 		if (tag<=15)
@@ -3194,8 +3197,8 @@ Niederschlagsstationswerte genutzt */
 		xw = danteil*xw + (1.0-danteil)*temp;
 		else
 		{
-			/* das bedeutet, dass fabs(xw)>fehlwert ist, da ansonsten der else-Block nicht aufgerufen worden waere */
-			if (temp >= -fehlwert) /* es gilt nur der Regressionswert */
+			/* this means that fabs(xw) > error_value, since otherwise the else block would not have been executed */
+			if (temp >= -fehlwert) /* only the regression value applies */
 			xw = temp;
 		}
 	} else  if (methode==4) {/* methode==4 */
@@ -3282,8 +3285,8 @@ xmin(p_xll),ymin(p_yll),xmax(p_xll+ p_cellsize *(p_ncols+1)),ymax(p_yll+ p_cells
 	{
 		int i,j,s;
 
-		/* Initialisieren der Adreseen und Daten mit den aus der
-	allgemeinen Initialisierungsroutine uebergebenen Daten */
+		/* Initializing the addresses and data using the data passed from the
+	general initialization routine */
 		retvalue=0;
 #ifdef __TIME__
 		(*WSstream) << "file "<<__FILE__<<", compiled at "<<__DATE__<<", "<<__TIME__<<"[end-entry]";
@@ -3524,7 +3527,7 @@ xmin(p_xll),ymin(p_yll),xmax(p_xll+ p_cellsize *(p_ncols+1)),ymax(p_yll+ p_cells
 			SCEN=NULL;
 		}
 
-		/* Datenspeicher mit dem korrekten Fehlwert belegen */
+		/* Populate the data storage with the correct error value */
 		for (s=0;s<statfilecnt;s++) 
 		{
 			minute_a[s] = -fehlwerti - 1;
@@ -3577,11 +3580,11 @@ xmin(p_xll),ymin(p_yll),xmax(p_xll+ p_cellsize *(p_ncols+1)),ymax(p_yll+ p_cells
 						}
 					}
 				}
-				//    stationswerte(); /* Einlesen der Stationswerte Hoehe, x- und y-Koordinaten */
+				//    stationswerte(); /* Reading in station values: elevation, x-coordinates, and y-coordinates */
 				finddateanetz(anetz[s],anetzstat[s],numAdditionalColumns[s],useMinutes[s],anzahl[s],value[s],&(anetzfilepos[s]),&(anetzfilepos_preread[s]),
 								&(gleichewerte[s]), &(minute_a[s]), &(stunde_a[s]), &(tag_a[s]),&(monat_a[s]),&(jahr_a[s]));
 				anetzfilepos_start[s]=anetzfilepos_preread[s]; // will be used in SpinUp mode to reset the file pointer when doing multiple cycles
-				//    finddateanetz(); /* Suchen des Anfangsdatums in der EIngabedatei */
+				//    finddateanetz(); /* Searching for the start date in the input file */
 				/* allocate buffer memory for input files */
 				bufmaxanetz[s]      = (unsigned long)(buffersize/(5*sizeof(long)+(anzahl[s]+1)*sizeof(double)));
 				if (bufmaxanetz[s]<1) bufmaxanetz[s]=1;
@@ -3632,9 +3635,10 @@ xmin(p_xll),ymin(p_yll),xmax(p_xll+ p_cellsize *(p_ncols+1)),ymax(p_yll+ p_cells
 			if (slopeclass) free(slopeclass); slopeclass=NULL;
 			if (minstation) free(minstation); minstation=NULL;
 
-			/* stunde, tag monat und Jahr sind Variablen in modelobject. Das Array fuer eine 
-		ganze Reihe Stationsdateien heisst daher etwas anders. Gepr�ft wird jeweils beim Einlesen der 
-		Daten, ob in allen Dateien die Werte gleich sind. */
+			/* stunde, tag, monat, jahr  are variables within modelobject. 
+			Consequently, the array used for an entire series of station files is 
+			named somewhat differently. During the data-reading process, 
+			a check is performed to ensure that the values ​​are consistent across all files. */
 			minute = minute_a[0];
 			stunde = stunde_a[0];
 			tag=tag_a[0];
@@ -3691,8 +3695,8 @@ xmin(p_xll),ymin(p_yll),xmax(p_xll+ p_cellsize *(p_ncols+1)),ymax(p_yll+ p_cells
 		else if (methode == 2) {
 			sprintf(meteosatz, "%s interpolated with regression from ", instanzname);
 			for (i = 1; i <= regiomax; i++)
-				sprintf(meteosatz, "%s %s,", meteosatz, dateinamekoef[i]);
-			sprintf(meteosatz, "%s zones from %s, control file: %s", meteosatz, gridinfo[1].name, steuername);
+				sprintf(meteosatz + strlen(meteosatz),"%s,", dateinamekoef[i]);
+			sprintf(meteosatz + strlen(meteosatz), " zones from %s, control file: %s", gridinfo[1].name, steuername);
 		}
 		else if (methode == 3) {
 			sprintf(meteosatz, "%s interpolated with idw+regression from %s, zones from %s,weighting = %4.1f, fraction distance: = %4.1f max distance = %8.0f, control file %s, additional columns: %d",
@@ -3822,19 +3826,19 @@ void meteointerpol::resetInputFiles()
 //}
 
 
-/* 3.3.97: neu anstelle des Destructors wird der Speicher extra freigegeben.
-C++ soll Standarddestructor erzeugen, da bei Borland C++ 4.5 oft beim
-Freigeben (Aufruf des Destructors) unter Win32 Fehler in CW3215.dll erzeugt wurden. */
+/* 3.3.97: Instead of using a destructor, the memory is deallocated separately.
+The intention is for C++ to generate a default destructor, as using the destructor (via an explicit call) 
+in Borland C++ 4.5 often triggered errors in `CW3215.dll` when running under Win32. */
 void meteointerpol::ClearMemory()
 {
 	int i,j,k,s;
 
 	(*WSstream) << "DEBUG: deleting interpolator for "<<instanzname<<"[end-entry]";
 
-	/* befreien des Speichers fuer das Ergebnisgrid muss innerhalb des Objektes erfolgen,
-	da auch innerhalb des Objektes der Speicher reserviert wurde. Es kann aber
-	auch ausserhalb erfolgen, da die Adresse von gridinfo als Parameter erst an das
-	Object uebergeben wurde */
+	/* Deallocating the memory for the result grid must take place within the object,
+	since the memory was also allocated within the object. However, it could
+	also be done externally, given that the address of gridinfo was passed to the
+	object as a parameter. */
 	if (szenuse==1) 
 	{
 		if ((szenmeth==5)||(szenmeth==6))
@@ -4367,7 +4371,7 @@ Pindex(0),Tindex(0),Uindex(0),nowind(0),notemp(0),doGriddedCorrection(0),WIND(0)
 
 		Uindex=1;
 		nowind=0;
-		/* suchen des Indexes fuer Windgeschwindigkeit im meteo[1..meteoanzahl]-Array */
+		/* searching for the index for wind speed in the meteo[1..meteoanzahl] array */
 		while ((strcmp(_Windgeschwindigkeit_,meteonamen[Uindex])!=0)&&(Uindex<anzahlgroessen)) Uindex++;
 		if  (strcmp(_Windgeschwindigkeit_,meteonamen[Uindex])!=0)
 		{
@@ -4451,7 +4455,7 @@ Pindex(0),Tindex(0),Uindex(0),nowind(0),notemp(0),doGriddedCorrection(0),WIND(0)
 		regio1index = regio2index = regio3index = weight1index = weight2index = weight3index = 0;
 		WEIGHT = NULL;
 		REGION = NULL;
-		if (rarray) /* es wurde ein Regionengrid eingelesen und ausgewertet, es gibt also mindestens eine Region */
+		if (rarray) /* A region grid was imported and analyzed; therefore, at least one region exists. */
 		{
 			WEIGHT = (double***)calloc(4, sizeof(double**));
 			REGION = (double***)calloc(4, sizeof(double**));
@@ -4497,7 +4501,7 @@ Pindex(0),Tindex(0),Uindex(0),nowind(0),notemp(0),doGriddedCorrection(0),WIND(0)
 	}
 }
 
-/* Korrektur des Niederschlages anhand der Daten von Wind und Temperatur */
+/* Correction of precipitation data based on wind and temperature information */
 void precicorrclass::run()
 {
 	int i,nr;
@@ -4512,8 +4516,8 @@ void precicorrclass::run()
 	if (doGriddedCorrection) return;
 	/* ##################################################################################### */
 	/*                                                                                       */
-	/* Korrektur der Stationswerte des Niederschlages, wenn die Niederschlagsinterpolation   */
-	/* nicht ausschliesslich durch hoehenabhaengige Regression durchgefuehrt werden          */
+	/* Correction of station precipitation values ​​when precipitation interpolation			 */
+	/* is not performed exclusively via elevation-dependent regression						 */	
 	/*                                                                                       */
 	/* ##################################################################################### */
 
@@ -4531,20 +4535,21 @@ void precicorrclass::run()
 
 	if ((Pmeth!=2)&&(Pmeth!=10))
 	{
-		/* Berechnen der Stationswerte von Wind und Temperatur an den Niederschlags-Stationen */
+		/* Calculating station values ​​for wind and temperature at precipitation stations */
 		if (!notemp)
 		{
 			for (i=1;i<=Panz;i++)
 			{
-				/* mit meteo[index]->getsinglepoint(x,y,h) kann ein einzelner Wert einer durch meteo[<index>]
-		spezifizierten Instanz der Interpolationsklasse an der STelle mit den Koordinaten x,y und
-		der Hoehe h berechnet werden. <index> ist dabei der Index im array meteo, der fuer die
-		zu interpolierende Groesse gilt (je nach Anordnung der Interpolationsabschnitte in der
-		Steuerdatei). Die Interpolation wird unter Beruecksichtigung aller in der Steuerdatei
-		festgelegten Parameter nur fuer diesen einen Punkt ausgefuehrt. */
+				/* The method meteo[index]->getsinglepoint(x,y,h) can be used to calculate a single 
+				value for a specific instance of the interpolation class—identified by meteo[<index>] — 
+				at a location defined by coordinates x, y and height h. Here, <index> refers to the 
+				index within the meteo array that corresponds to the variable being interpolated 
+				(determined by the arrangement of interpolation sections in the control file). 
+				The interpolation is performed for this specific point only, taking into account all 
+				parameters defined in the control file. */
 
 				Twert[i]=meteo[Tindex]->getsinglepoint(Px[i],Py[i],Phoehe[i],entf);
-				/* liefert Temperatur-Interpolation einen Fehlwert, wird Regen angenommen, also value > Tgrenz gesetzt */
+				/* if the temperature interpolation yields an invalid value, rain is assumed—i.e., the value is set to > Tgrenz */
 				if (Twert[i] < -meteo[Tindex]->fehlwert) Twert[i]=Tgrenz[0] + 1.0;
 			}
 		}
@@ -4553,8 +4558,8 @@ void precicorrclass::run()
 			for (i=1;i<=Panz;i++)
 			{
 				Uwert[i]=meteo[Uindex]->getsinglepoint(Px[i],Py[i],Phoehe[i],entf);
-				/* liefert die Windinterpolation einen Fehlwert, so wird Wind=0 gesetzt, somit erfolgt die Korrektur,
-		als ob gar keine Windinterpolation stattgefunden haette */
+				/* if the wind interpolation yields an error value, the wind is set to 0; this effectively 
+				applies a correction as if no wind interpolation had taken place at all */
 				if (Uwert[i] < -meteo[Uindex]->fehlwert) Uwert[i]=0.0;
 			}
 		}
@@ -4562,8 +4567,8 @@ void precicorrclass::run()
 		/* die eigentliche Korrektur */
 		if (!notemp) /* Temperatur steht zur Verfuegung */
 		{
-			/* Temperatur und Wind stehen zur Verfuegung, wenn kein Wind gemessen wurde,
-		ist Uwert immer 0, die Korrektur erfolgt dann nur anhand der konstanten Faktoren br/bs */
+			/* Temperature and wind data are available; if no wind has been measured,
+		the U-value is always 0, and the correction is then applied solely based on the constant factors br/bs. */
 			for (i=1;i<=Panz;i++)
 			if (Twert[i] > Tgrenz[0])
 			{ 
@@ -4581,9 +4586,9 @@ void precicorrclass::run()
 			}
 		}
 		else
-		{ /* Wenn keine Temperatur zur Verfuegung steht, dann wird immer angenommen, dass es sich um Regen handelt
-		die Korrektur erfolgt dann nur durch die Windwerte. Steht auch der Wind nicht zur Verfuegung, sind alle
-		Uwerte == 0, so dass nur der Korrekturfaktor br zur Anwendung kommt */
+		{ /* If no temperature data is available, it is always assumed that the precipitation is rain;
+		in this case, the correction is based solely on wind values. If wind data is also unavailable,
+		all U-values ​​are set to 0, meaning that only the correction factor 'br' is applied.*/
 			for (i=1;i<=Panz;i++)
 			if (Pwert[i] >= -meteo[Pindex]->fehlwert) Pwert[i] = Pwert[i]*(br[0] + ar[0] * Uwert[i]);
 		}
@@ -4591,8 +4596,8 @@ void precicorrclass::run()
 
 	/* ##################################################################################### */
 	/*                                                                                       */
-	/* Korrektur der Niederschlagsregressionsparameter, wenn die Niedserschlagsinterpolation */
-	/* teilweise oder ganz durch hoehenabhaengige Regression durchgefuehrt wird              */
+	/* Correction of precipitation regression parameters when precipitation interpolation	 */
+	/* is performed—partially or entirely—via elevation-dependent regression				 */	
 	/*                                                                                       */
 	/* ##################################################################################### */
 
@@ -4608,46 +4613,46 @@ void precicorrclass::run()
 	{
 		if ((Pmeth==2)||(Pmeth==3)||(Pmeth==10)||(Pmeth==11))
 		{
-			/* holen der Parameter  */
+			/* retrieving the parameters */
 			meteo[Pindex]->getregresscoeffs(nr,&(igu[nr]),&(igo[nr]),a[nr],b[nr]);
-			/* zentrale Koordinaten f�r die hoehenabhaengige Regression */
+			/* central coordinates for the height-dependent regression */
 			xcen = meteo[Pindex]->xll+meteo[Pindex]->cellsize*meteo[Pindex]->ncols/2.0;
 			ycen = meteo[Pindex]->yll+meteo[Pindex]->cellsize*meteo[Pindex]->nrows/2.0;
 
 
-			/* Wenn die Regression ungueltig ist, sollen die Parameter nicht veraendert werden
-		Das sollte aber eigentlich nie vorkommen */
+			/* If the regression is invalid, the parameters should not be changed.
+			However, this should effectively never happen. */
 			if (a[nr][1] >= -meteo[Pindex]->fehlwert)
 			{
-				/* ------------------------------------------------------------------ */
-				/* Abschnittsweise Korrektur des Hoehenprofiles, unterster Abschnitt, */
-				/* es wird jeweils die Temperatur und die Windgeschwindigkeit fuer    */
-				/* ein Hoehenprofil in der Mitte des Grids errechnet (je Geradenab-   */
-				/* schnitt 10 Unterteilungen) und anhand dieser Werte korrigiert.     */
-				/* ------------------------------------------------------------------ */
-				if ((igu[nr]>0.0)&&(b[nr][1]!=0.0)) /* Wenn der Anstieg 0 ist, faellt kein Niederschlag, es muss und darf nicht korrigiert werden */
+				/* ------------------------------------------------------------------			*/
+				/* Section-by-section correction of the vertical profile, lowest section;		*/
+				/* the temperature and wind speed are calculated for a vertical profile			*/
+				/* at the center of the grid (using 10 subdivisions for each linear segment),	*/
+				/* and these values ​​are then used to perform the correction.					*/				
+				/* ------------------------------------------------------------------			*/
+				if ((igu[nr]>0.0)&&(b[nr][1]!=0.0)) /* If the increment is 0, no precipitation is falling; therefore, no correction is necessary or permitted. */
 				{
-					dh = igu[nr]/10.0;   /* Unterteilung des Bereiches in 10 einzelbereiche, um den Einfluss der Temperatur etwas besser zu erfassen */
-					/* Statistikregister fuer die aus den Regressionsgeraden berechneten und korrigierten Niederschlaege 0 setzen */
+					dh = igu[nr]/10.0;   /* Division of the area into 10 individual sections, in order to better capture the influence of temperature. */
+					/* Set the statistics register for the precipitation values—calculated from the regression lines and subsequently corrected—to 0. */
 					Sx = Sy = Sxy = Sx2 = Sy2 = N = 0;
-					/* Statistikregister fuer jeden der 11 Teilbereiche fuellen */
+					/* Populate the statistics register for each of the 11 sub-areas*/
 					for (hr = 0.0; hr <= igu[nr]; hr = hr + dh)
 					{
-						/* Berechnen des Niederschlages anhand der uebergebenen Parameter a und b */
+						/* Calculating precipitation based on the provided parameters a and b */
 						P1   = a[nr][1] + b[nr][1]*hr;
-						/* Berechnen der Temperatur un des Windes an dieser Stelle wie bei P-Interpolation durch IDW, Erlaeuterung siehe oben */
+						/* Calculate the temperature and wind at this location using IDW (inverse distance weighting), similar to the P-interpolation method; see above for an explanation.*/
 						if (!notemp) {
 //							Twert[1]=meteo[Tindex]->getsinglepoint(xcen,ycen,hr,entf);
 							Twert[1]=meteo[Tindex]->getsinglepoint(nodata,nodata,hr,entf);
-							/* liefert Temperatur-Interpolation einen Fehlwert, wird Regen angenommen, also value > Tgrenz gesetzt */
+							/* If temperature interpolation yields an invalid value, rain is assumed—that is, the value is set to be greater than the threshold temperature (Tgrenz). */
 							if (Twert[1] < -meteo[Tindex]->fehlwert) Twert[1]=Tgrenz[0] + 1.0;
 						}
 						else Twert[1]=Tgrenz[0] + 1.0;
 						if (!nowind) {
 //							Uwert[1]=meteo[Uindex]->getsinglepoint(xcen,ycen,hr,entf);
 							Uwert[1]=meteo[Uindex]->getsinglepoint(nodata,nodata,hr,entf);
-							/* liefert die Windinterpolation einen Fehlwert, so wird Wind=0 gesetzt, somit erfolgt die Korrektur,
-				als ob gar keine Windinterpolation stattgefunden haette */
+							/* If the wind interpolation yields an invalid value, the wind is set to 0; the 
+							correction is then applied as if no wind interpolation had taken place at all.*/
 							if (Uwert[1] < -meteo[Uindex]->fehlwert) Uwert[1]=0.0;
 						} else Uwert[1]=0.0;
 						/* Korrektur des Niederschlagswertes */
@@ -4660,36 +4665,36 @@ void precicorrclass::run()
 						Sy2 += P1*P1;
 						N++;
 					}
-					/* Parameter a und b fuer untersten Abschnitt nach linearer Regression Modell 1 neu berechnen */
+					/* Recalculate parameters a and b for the lowest segment based on the linear regression for Model 1. */
 					b[nr][1] = (double)((N*Sxy-Sx*Sy)/(N*Sx2-Sx*Sx));
 					if (N>0) a[nr][1] = (double)((Sy-b[nr][1]*Sx)/N);
 				}
 				else /* wenn es nur eine oder keine Inversion gibt, dann gilt die mittlere Gerade bis zu igo, welches dann anstelle von igu tritt */
 				{    /* igu ist 0 und b[1] ist auch 0 */
-					dh = igo[nr]/10.0;   /* Unterteilung des Bereiches in 10 einzelbereiche, um den Einfluss der Temperatur etwas besser zu erfassen */
-					/* Statistikregister fuer die aus den Regressionsgeraden berechneten und korrigierten Niederschlaege 0 setzen */
+					dh = igo[nr]/10.0;   /* Division of the area into 10 individual sections, in order to better capture the influence of temperature.*/
+					/* Set the statistics register for the precipitation values—calculated from the regression lines and subsequently corrected—to 0. */
 					Sx = Sy = Sxy = Sx2 = Sy2 = N = 0;
-					/* Statistikregister fuer jeden der 11 Teilbereiche fuellen */
+					/* Populate the statistics register for each of the 11 sub-areas */
 					for (hr = 0.0; hr <= igo[nr]; hr = hr + dh)
 					{
-						/* Berechnen des Niederschlages anhand der uebergebenen Parameter a und b */
+						/* Calculating precipitation based on the provided parameters a and b */
 						P1   = a[nr][2] + b[nr][2]*hr;
-						/* Berechnen der Temperatur un des Windes an dieser Stelle wie bei P-Interpolation durch IDW, Erlaeuterung siehe oben */
+						/* Calculate the temperature and wind at this location using IDW (inverse distance weighting), similar to the P-interpolation method; see above for an explanation. */
 						if (!notemp) {
 //							Twert[1]=meteo[Tindex]->getsinglepoint(xcen,ycen,hr,entf);
 							Twert[1]=meteo[Tindex]->getsinglepoint(nodata,nodata,hr,entf);
-							/* liefert Temperatur-Interpolation einen Fehlwert, wird Regen angenommen, also value > Tgrenz gesetzt */
+							/* If temperature interpolation yields an invalid value, rain is assumed — that is, the value is set to be greater than the threshold temperature (Tgrenz). */
 							if (Twert[1] < -meteo[Tindex]->fehlwert) Twert[1]=Tgrenz[0] + 1.0;
 						}
 						else Twert[1]=Tgrenz[0] + 1.0;
 						if (!nowind) {
 //							Uwert[1]=meteo[Uindex]->getsinglepoint(xcen,ycen,hr,entf);
 							Uwert[1]=meteo[Uindex]->getsinglepoint(nodata,nodata,hr,entf);
-							/* liefert die Windinterpolation einen Fehlwert, so wird Wind=0 gesetzt, somit erfolgt die Korrektur,
-				als ob gar keine Windinterpolation stattgefunden haette */
+							/* If the wind interpolation yields an invalid value, the wind is set to 0; the correction is 
+							then applied as if no wind interpolation had taken place at all. */
 							if (Uwert[1] < -meteo[Uindex]->fehlwert) Uwert[1]=0.0;
 						} else Uwert[1]=0.0;
-						/* Korrektur des Niederschlagswertes */
+						/* Correction of the precipitation value */
 						if (Twert[1] > Tgrenz[0])  P1 = P1 * (br[0] + ar[0] * Uwert[1]); else P1 = P1 * (bs[0] + as[0] * Uwert[1]);
 						/* Registerupdate */
 						Sx  += hr;
@@ -4699,14 +4704,14 @@ void precicorrclass::run()
 						Sy2 += P1*P1;
 						N++;
 					}
-					/* Parameter a und b fuer mittleren Abschnitt nach linearer Regression Modell 1 neu berechnen */
+					/* Recalculate parameters a and b for the middle section based on linear regression model 1 */
 					b[nr][2] = (double)((N*Sxy-Sx*Sy)/(N*Sx2-Sx*Sx));
 					if (N>0) a[nr][2] = (double)((Sy-b[nr][2]*Sx)/N);
 				}
 
 				/* ---------------------------------------------------------------- */
 				/*                                                                  */
-				/* Abschnittsweise Korrektur des Hoehenprofiles, oberster Abschnitt */
+				/* Sectional correction of the elevation profile, uppermost section */
 				/*                                                                  */
 				/* ---------------------------------------------------------------- */
 
@@ -4714,26 +4719,26 @@ void precicorrclass::run()
 				{
 					dh = (hmax-igo[nr])/10.0;
 					Sx = Sy = Sxy = Sx2 = Sy2 = N = 0;
-					/* Statistikregister fuellen */
+					/* Populate statistical registers*/
 					for (hr = igo[nr]; (hr <= 2.0*igo[nr]) || (hr <= hmax); hr = hr + dh)
 					{
 						P1   = a[nr][3] + b[nr][3]*hr;
-						/* Berechnen der Temperatur un des Windes an dieser Stelle */
+						/* Calculating the temperature and the wind at this location */
 						if (!notemp) {
 //							Twert[1]=meteo[Tindex]->getsinglepoint(xcen,ycen,hr,entf);
 							Twert[1]=meteo[Tindex]->getsinglepoint(nodata,nodata,hr,entf);
-							/* liefert Temperatur-Interpolation einen Fehlwert, wird Regen angenommen, also value > Tgrenz gesetzt */
+							/* If temperature interpolation yields an invalid value, rain is assumed—that is, the value is set to be greater than the threshold temperature (Tgrenz). */
 							if (Twert[1] < -meteo[Tindex]->fehlwert) Twert[1]=Tgrenz[0] + 1.0;
 						}
 						else Twert[1]=Tgrenz[0] +1.0;
 						if (!nowind) {
 //							Uwert[1]=meteo[Uindex]->getsinglepoint(xcen,ycen,hr,entf);
 							Uwert[1]=meteo[Uindex]->getsinglepoint(nodata,nodata,hr,entf);
-							/* liefert die Windinterpolation einen Fehlwert, so wird Wind=0 gesetzt, somit erfolgt die Korrektur,
-				als ob gar keine Windinterpolation stattgefunden haette */
+							/* If the wind interpolation yields an invalid value, the wind is set to 0; the correction is 
+							then applied as if no wind interpolation had taken place at all. */
 							if (Uwert[1] < -meteo[Uindex]->fehlwert) Uwert[1]=0.0;
 						} else Uwert[1]=0.0;
-						/* Korrektur des Niederschlagswertes */
+						/* Correction of the precipitation value */
 						if (Twert[1] > Tgrenz[0])  P1 = P1*(br[0] + ar[0] * Uwert[1]); else P1 = P1*(bs[0] + as[0] * Uwert[1]);
 						Sx  += hr;
 						Sy  += P1;
@@ -4742,22 +4747,22 @@ void precicorrclass::run()
 						Sy2 += P1*P1;
 						N++;
 					}
-					/* Parameter a und b fuer obersten Abschnitt neu berechnen */
+					/* Recalculate parameters a and b for the topmost section */
 					b[nr][3] = (double)((N*Sxy-Sx*Sy)/(N*Sx2-Sx*Sx));
 					if (N>0) a[nr][3] = (double)((Sy-b[nr][3]*Sx)/N);
 				}
 
-				/* --------------------------------------------------- */
-				/*                                                     */
-				/* Verbinden des obersten und des untersen Abschnittes */
-				/* (zwei Inversionen, alle drei Geraden gueltig)      */
-				/* oder suchen des neuen Schnittpunktes, wenn nur zwei */
-				/* Geraden galten (max. eine Inversion)                */
-				/*                                                     */
-				/* --------------------------------------------------- */
+				/* ---------------------------------------------------- */
+				/*                                                      */
+				/* Connecting the top and bottom sections				*/
+				/* (two inversions, all three lines valid)				*/
+				/* or finding the new intersection point if only two	*/
+				/* lines were valid (at most one inversion)				*/
+				/*                                                      */
+				/* ---------------------------------------------------- */
 
 				if (igu[nr]>0.0)
-				{ /* verbinden obere und untere Gerade */
+				{ /* connect the upper and lower straight lines*/
 					P1 = a[nr][1] + b[nr][1]*igu[nr];
 					P3 = a[nr][3] + b[nr][3]*igo[nr];
 					P2 = P3 - P1;
@@ -4765,12 +4770,12 @@ void precicorrclass::run()
 					a[nr][2] = a[nr][1] + (b[nr][1]-b[nr][2])*igu[nr];
 				}
 				else
-				{ /* finden Schnittpunkt igo */
+				{ /* find intersection point igo */
 					if (fabs(b[nr][3]-b[nr][2])>0.0001)
 					igo[nr] = (a[nr][2]-a[nr][3])/(b[nr][3]-b[nr][2]);
 				}
 			}
-			/* zurueckschreiben der Parameter in die Felder des Niederschlagsinterpolators */
+			/* writing the parameters back into the fields of the precipitation interpolator */
 			meteo[Pindex]->putregresscoeffs(nr,a[nr],b[nr],igo[nr]);
 		}
 		// attention: methods 10 and 11 are for one region only, so these methods should not loop through all regions but the first one (default region if no region grid is defined)
@@ -4821,7 +4826,7 @@ void precicorrclass::runOnSuperposedRegions()
 						}
 					}
 				}
-				// no we have reg1, reg2 and reg3 with their respective weights weight1, weight2 and weight3. If a cell has only one (or two) regions assigned, then reg2 and reg3 (or only reg3) are 0 and weight2 and weight3 (or only weight3) are 0
+				// now we have reg1, reg2 and reg3 with their respective weights weight1, weight2 and weight3. If a cell has only one (or two) regions assigned, then reg2 and reg3 (or only reg3) are 0 and weight2 and weight3 (or only weight3) are 0
 				// thus, we can use all reg-indices and weights within a single formula
 				// -----------------------------------------------------------------------------
 				// next step: getting temperature weight (Tgrenz minus 1 is only snow, Tgrenz+1 is only rain, 
@@ -4879,10 +4884,10 @@ void precicorrclass::runOnSuperposedRegions()
 
 				PRECIP[i][j] = (PRECIP[i][j] >= nodata ? PRECIP[i][j] * (f1+f2+f3+f4+f5+f6) : PRECIP[i][j]);
 
-//				if (!notemp) /* Temperatur steht zur Verfuegung */
+//				if (!notemp) /* Temperature is available*/
 //				{
-//					/* Temperatur und Wind stehen zur Verfuegung, wenn kein Wind gemessen wurde,
-//				ist Uwert immer 0, die Korrektur erfolgt dann nur anhand der konstanten Faktoren br/bs */
+//					/* Temperature and wind data are available; if no wind has been measured,
+//				the U-value is always 0, and the correction is then based solely on the constant factors br/bs */
 //					if (TEMP[i][j] > Tgrenz[0])
 //					{
 //						if (WIND)
@@ -4907,9 +4912,9 @@ void precicorrclass::runOnSuperposedRegions()
 //					}
 //				}
 //				else
-//				{ /* Wenn keine Temperatur zur Verfuegung steht, dann wird immer angenommen, dass es sich um Regen handelt
-//				die Korrektur erfolgt dann nur durch die Windwerte. Steht auch der Wind nicht zur Verfuegung, sind alle
-//				Uwerte == 0, so dass nur der Korrekturfaktor br zur Anwendung kommt */
+//				{ /* If no temperature data is available, it is always assumed that the precipitation is rain;
+//				in this case, the correction is based solely on wind values. If wind data is also unavailable,
+//				all U-values ​​are set to 0, meaning that only the correction factor 'br' is applied.*/
 //					if (PRECIP[i][j] >= -meteo[Pindex]->fehlwert) PRECIP[i][j] = PRECIP[i][j] * (br[0] + ar[0] * WIND[i][j]);
 //				}
 			}
@@ -4923,9 +4928,9 @@ void precicorrclass::put_hmax(double p_hmax)
 	hmax = p_hmax;
 }
 
-/* 3.3.97: neu anstelle des Destructors wird der Speicher extra freigegeben.
-C++ soll Standarddestructor erzeugen, da bei Borland C++ 4.5 oft beim
-Freigeben (Aufruf des Destructors) unter Win32 Fehler in CW3215.dll erzeugt wurden. */
+/* 3.3.97: Instead of using a destructor, the memory is deallocated separately.
+The intention is for C++ to generate a default destructor, as using the destructor (via an explicit call) in 
+Borland C++ 4.5 often triggered errors in `CW3215.dll` when running under Win32. */
 void precicorrclass::ClearMemory()
 {
 	int nr;
@@ -5330,7 +5335,7 @@ MPIREG(0),MPIHLP(0)
 	regio1index=regio2index=regio3index=weight1index=weight2index=weight3index=0;
 	WEIGHT=NULL;
 	REGION=NULL;
-	if (rarray) /* es wurde ein Regionengrid eingelesen und ausgewertet, es gibt also mindestens eine Region */
+	if (rarray) /* A region grid was imported and analyzed; therefore, at least one region exists.*/
 	{
 		WEIGHT=(double***)calloc(4,sizeof(double**));
 		REGION=(double***)calloc(4,sizeof(double**));

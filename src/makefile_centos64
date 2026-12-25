@@ -1,6 +1,6 @@
 GCC=g++ -std=c++0x  -mtune=westmere -march=westmere -O3 -D LINUX64 -D _NETCDF -D USE_NETCDF4 -I./netcdfcpp
 BINPATH=./
-VERSIONU=11-03-00-x86-64-pc-linux-centos64
+VERSIONU=11-03-01-x86-64-pc-linux-centos64
 OBJ=abfluss.o bodenmod.o cspline.o defltuzr.o etpetr.o expokorr.o gwflow.o infilt.o interzep.o irrigate.o \
 meteoint.o modefuzr.o parser.o siltingup.o snowmod.o stringp.o surfrout.o teilmod.o unsatzon.o wsstream.o gifreader.o snow_canopy.o dataassim.o balances.o \
 netcdfhlp.o netcdfcpp/ncAtt.o netcdfcpp/ncByte.o netcdfcpp/ncChar.o netcdfcpp/ncCheck.o netcdfcpp/ncCompoundType.o \

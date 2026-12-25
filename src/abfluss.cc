@@ -1,71 +1,4 @@
-/*   $Revision: 61 $ 
-	$Date: 24.08.10 23:11 $  */
-
-/*
-
-(c) 1995-2007 by Joerg Schulla
-
-Version: 1.0 (Juni 94) einfaches Routing mit Zeitkonstante und Speicherkonstante nur lin. r^2
-			1.1 1996 mit r^2 und EV, jeweils linear und logarithmisch
-			2.0 Februar 1997: variable Translationszeiten durch adaptiertes Translations-Retentions-Verfahren
-							in Anlehnung an Ludwig, 1979 (FGMOD) aber bilanzrein, etwas einfachere Retentionsberechnung
-							mit einem nichtlinearen Stufenmodell getrennt fuer Hauptbett und Vorlandabfluss bzw. Abfluss
-							mit oder ohne Ueberflutung der Vorlaender.
-							Ausserdem besseres Handling des Spendenfiles
-							(es muss nun keine Spendendatei mehr vorhanden sein, wenn keine
-							vorhanden ist, dann wird kein Bestimmtheitsmass berechnet, in der
-							Spendendatei koennen nun die Spalten durch beliebig viele
-							Trennzeichen (ausser \n) getrennt sein).
-		3.0 19. Juni 1997: Beruecksichtigung von Ueberleitungen im Gebiet, Zu- und Ableitungen sowie von Speichern.
-							externe Dateien enthalten den ABfluss immer in m^3/s (fuer Speicher: Inhalt in m^3)
-						- Zuleitungen koennen exern von Datei (Stunden- oder Tageswerte) oder intern von
-							einer ebenfalls deklarierten Ableitung aus einem anderen Teilgebiet uebernommen werden.
-						- Ableitungen koennen oberhalb einer Schwelle mit einem bestimmten Anteil des die Schwelle uebersteigenden
-							Abflusses bis zum maximalen Fassungsvermoegen der Ableitungseinrichtung vom modellierten Afluss
-							vom Abfluss abgezweigt werden.
-						- Speicher sollten als eigenes Teilgebiet fuer die Modellierung behandelt werden. Sie koennen als
-							Start- bzw. Endpunkte von beliebig vielen Zu- und Ableitungen genutzt werden.
-							Abgaberegeln: * Tabelle Inhalt <-> Abgabe
-						- Routingregeln muessen nun nicht mehr alle OLs, ZLs, ALS und SPs in einer einzigen Zeile pro TG enthalten,
-							sondern je OL, AL, ZL bzw. SP kann eine eigene Zeile genutzt werden, sofern das ganze TG ohne Leerzeile
-							nacheinander beschrieben wird. Nach wie vor ist die erste Leerzeile das Erkennungszeichen dafuer, dass
-							keine neue Routingvorschrift kommt.
-
-		4.0 Maerz 1998: - Stofftransportalgorithmen parallel zum Wasserfluss integriert
-						- Initialisierung der Speicher: neue Routingvorschrift derart:
-							und SP <n> (file = <filename> , V0 = <ini-volume> , C0 = <ini-conc-1> ... <ini-conc-9> )
-
-		4.1 16.6.98   : - irrigation amouts can now also got from reservoirs in a head basin. Reservoirs can now also placed in a head basin 
-							also if there is no other routing (inflow, abstraction, tributary)
-		
-		5.0 04.08.98  : - until now routing was carried out for each tributary in a single routing channel, 
-							now its possible to superpose tributaries prior to routing (they are flowing into another at the beginning of a routing channel)
-							the Symbol used for this is SUMTRIB <n1>+<n2>+<n3>+... with n1 ... nx the codes of tributaries
-							tanalys was already changed in order to generate an appropriate routing structure file
-
-date       : march, 9 1999
-version    : 5.0a hour-entry can be given for start or for end of time step via min_to_int_end
-
-5.1 June 5, 1999
-- It's now possible to save and restrore the contents of the runoff which is already in the runoff concentration
-	process, as is true for the content of the flow time zones and their single linear reservoirs as well as for
-	the content of all routing channels and their single linear reservoirs. Also the tracer concentrations are stored
-	in the same way. The storing/restoring mechanism works on a file base. The filename is given as the last
-	parameter in the [unsatzon_model] section of the control file and it's valid also for the [routing_model] section
-
-date       : december, 11 1999
-version    : stream output into all possible childs of baseclass 
-				wasim::mystream now possible. A stream has to be given 
-				to the Application object at initialization (constructor 
-				parameter).
-				Also new: Exception handling is used for exit from the program.
-				All old calls of "exit(n);" are replaced by a "throw n;" in order
-				to allow the modules to be used in a DLL under the WIN32-environment.
-
-more version history: see source safe comments
-
-*/
-
+﻿
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -74,10 +7,10 @@ more version history: see source safe comments
 #include <csignal>
 #include <ctime>
 #include <string>
-#include "stringp.h"   /* String-funktionen */
+#include "stringp.h"   
 #include "modconst.h"
-#include "modef.h"     /* Definition des Ausgangsobjectes der Interpolationen und Teilmodelle, Code in modef.C */
-#include "teilmod.h"   /* Definition der Teilmodelle */
+#include "modef.h"     
+#include "teilmod.h"   
 #include "wasim.h"
 #ifdef _MPI
 #include <mpi.h>
@@ -89,7 +22,7 @@ more version history: see source safe comments
 
 using namespace std;
 
-/*~~~~~~~~~~~~~~~~~~~~ Beginn der Routing - routinen ~~~~~~~~~~~~~~~~~ */
+/*~~~~~~~~~~~~~~~~~~~~ Begin Routing - routines ~~~~~~~~~~~~~~~~~ */
 void routingclass::riverflow_table_ini(riverflow_table_type *adresse,int nr)
 {
 	int i,j,z,ber,ind;
@@ -170,14 +103,14 @@ void routingclass::riverflow_table_update()
 
 double routingclass::m3s_to_mmh(double p_m3s,double p_TgAe,double p_InV)
 {
-	/* wandelt den absoluten Abfluss in m^3/s in mm/Zeitintervall um  */
+	// converts runoff from m^3/s in mm/timestep
 	return p_m3s*(double)0.06*p_InV/p_TgAe;
-	/* 0.06 = 3.6 / 60 */
+	// 0.06 = 3.6 / 60 
 }
 
 double routingclass::mmh_to_m3s(double p_mmh,double p_TgAe,double p_InV)
 {
-	/* wandelt mm/Zeitintervall in m^3/s um */
+	// converts runoff from mm/timestep in m^3/s 
 	return p_mmh*p_TgAe*(double)16.6666667/p_InV;
 }
 
@@ -260,7 +193,7 @@ void  routingclass::flushbuffers()
 
 void routingclass::ReadZuleitung(double **p_Qges,long p_jr,long p_mt,long p_tg,long p_se,long p_me)
 {
-	/* Wenn Zufluss-modus = extern ist, dann werden aus den vorher geoeffneten Dateien Werte eingelesen */
+	// if modus equals "extern", values will be read from the already opened files
 	int i,idx;
 	double wert;
 	for (i=1;i<=ZLs;i++)
@@ -293,8 +226,8 @@ void routingclass::ReadZuleitung(double **p_Qges,long p_jr,long p_mt,long p_tg,l
 					p_Qges[1][idx]=0; // nodata values are handled as 0 values
 				}
 			}
-			// Umwandeln der in m^3/s gelesenen Werte in mm/Zeitintervall, es wird die Fl�che angenommen,
-			// die im Parametesatz als AE=... steht. Die Konzentrationen bleiben, wie sie eingelesen wurden
+			// converting values read in as m^3/into mm/time step. The area is taken from the parameter set
+			// that was read from AE=xxx. tracer concentrations will not be changed
 			p_Qges[0][idx]=m3s_to_mmh(wert,AE[OLs+SUMTRIBs+i],InV);
 			ZL_buffer[i].NextRecord();
 
@@ -313,7 +246,7 @@ void routingclass::SetSpeicherParams(FILE *steuerdatei,int p_index,std::stringst
 
 	if (((OLs+SUMTRIBs+ZLs)==0)&&(total==NULL))
 	{
-		// reservieren von Speicher fuer Gesamtabfluss im total-array, wenn es in einem Quellgebiet nur einen Speicher, aber kein Routing gibt (OLs==0, ZLs==0, SUMTRIBs==0)
+		// allocating memory for the total runoff in "total-array", if there is only a reservoir in a head basin but no routing (OLs==0, ZLs==0, SUMTRIBs==0)
 		subint=p_subint;
 		if ((total=(double**)calloc(tracer_count+1,sizeof(double*)))==NULL)
 		{
@@ -379,7 +312,7 @@ void  routingclass::LocalizeRefALs()
 
 void routingclass::ReadReservoirRule(FILE *steuerdatei)
 {
-	// Lesen der Abgaberegeln fuer die Speicher
+	// reading abstractions rules for reservoirs
 	for (int i = 1; i <= SPs; i++)
 	{
 		Speicher[i].ReadReservoirRule(steuerdatei);
@@ -409,7 +342,7 @@ void  routingclass::FillMapTributariesWithHydCon(std::map<int, bool> *p_mapTribu
 
 void routingclass::SetFirstAbstractionValue()
 {
-	// Lesen der Abgaberegeln fuer die Speicher
+	// reading abstraction rules for reservoirs
 	for (int i = 1; i <= SPs; i++)
 	{
 		// year must be set to 0 in order to prevent the method to reduce storage volume after calculating the abstraction
@@ -423,7 +356,7 @@ void routingclass::SetFirstAbstractionValue()
 
 void routingclass::ReadAbstractionRule(FILE *steuerdatei)
 {
-	// Lesen der Abgaberegeln fuer die Speicher
+	// reading abstraction rules for reservoirs
 	for (int i=1;i<=ALs;i++)
 	{
 		Abstraction[i].ReadAbstractionRule(steuerdatei);
@@ -487,20 +420,23 @@ maxirrigFromReservoirs(0),abstraction_sum(0)
 		TgAe   = p_TgAe;
 
 		TgAe_rel = p_TgAe_rel;
-		/* fuer einen Sonderfall muss TgAe_rel, der relative Anteil der Einzugsgebietsflaechen
-	aller Oberlieger und des Zwischengebietes, die am Routing in einem TG beteiligt sind,
-	kleiner 1 sein: wenn naemlich ein Oberlieger, der zwar im Bodenmodell modelliert wurde,
-	im Routing nicht geroutet wird, sondern durch eine DAtei ersetzt wird. Da im Bodenmodell
-	(bzw. im WaSiM ueberhaupt) die relativen Flaechenanteile der Teilgebiete an der Gesamt-
-	flaeche berechnet werden, die sich ja auch aus der nun nicht gerouteten Flaeche zusam-
-	mensetzt, gaebe es sonst zu grosse Werte durch die zusaetzliche Einleitung mit Hilfe
-	einer Datei. Wenn der OL einfach unberuecksichtigt bleiben soll, dann muss TgAe_rel im
-	betrachteten Gebiet aber 1.0 sein, da alle Gewichte der OL und des Zwischengebietes
-	eines TG auf die Summe ihrer Gewichte bezogen werden, das TG also automatisch das Gesamt-
-	gewicht 1.0 hat. In den folgenden Unterliegenden TG hat diese Gewichtsbildung keinen
-	Einfluss mehr (es kann das betrachtete TG also mit seinem normalen Gewicht laut WaSiM
-	behandelt werden, da davon ausgegangen wird, dass im Routing des Teilgebietes wirklich
-	aller Abfluss erfasst wurde */
+
+	/* In one specific case TgAe_rel—the relative proportion of the catchment areas 
+	(including those of all upstream sub-catchments and the intervening area) that participate 
+	in the routing for a given sub-catchment (TG)—must be less than 1. This applies when an 
+	upstream sub-catchment, while included in the soil model, is not explicitly routed but 
+	is instead represented by an external file. Since the soil model (and WaSiM in general) 
+	calculates the relative area proportions of sub-catchments based on the total area—which 
+	includes the area now being handled via an external file—failing to adjust this would 
+	result in values ​​that are too high due to the additional inflow provided by the file. 
+	Conversely, if an upstream sub-catchment is to be entirely disregarded, TgAe_rel 
+	for the area under consideration must be 1.0; this is because the weights assigned to 
+	all upstream sub-catchments and the intervening area are normalized against their own sum, 
+	ensuring that the sub-catchment (TG) in question automatically has a total weight of 1.0. 
+	For downstream sub-catchments, this weighting mechanism no longer has an effect—meaning 
+	the sub-catchment in question can be treated using its standard WaSiM-calculated weight, 
+	under the assumption that all runoff has been fully accounted for within the routing 
+	process for that sub-catchment.	*/
 
 		strcpy(this->instanzname,"routingmodel");
 
@@ -537,8 +473,8 @@ maxirrigFromReservoirs(0),abstraction_sum(0)
 
 		if ((OL     = (int*)  calloc(OLs+SUMTRIBs+ZLs+1,sizeof(int)))==NULL)      {(*WSstream) << "FATAL: routing: memory allocation error 2 "<<"[end-entry]";throw(1);}
 		if ((indexST= (int**) calloc(OLs+SUMTRIBs+ZLs+1,sizeof(int*)))==NULL)     {(*WSstream) << "FATAL: routing: memory allocation error 2 "<<"[end-entry]";throw(1);};
-		/* die Gewichte muessen fuer alle Oberlieger, auch die am Anfang der Routingstrecke addierten und gemeinsam gerouteten bekannt sein,
-	deshalb muss fuer das gew-array die ANzahl Oberlieger + SUMTRIBs + ets + Anzahl Zulaeufe ZLs reserviert werden*/
+		/* The weights must be known for all upstream reaches—including those added at the beginning of the routing reach and routed collectively;
+		therefore, the weight array must be allocated with a size equal to the number of upstream reaches + SUMTRIBs + ets + the number of inflows (ZLs).*/
 		if ((gew   = (double*)calloc(OLs+SUMTRIBs+ets+ZLs+1,sizeof(double)))==NULL) {(*WSstream) << "FATAL: routing: memory allocation error 3 "<<"[end-entry]";throw(1);}
 
 		if ((kh    = (double*)calloc(OLs+SUMTRIBs+ZLs+1,sizeof(double)))==NULL)     {(*WSstream) << "FATAL: routing: memory allocation error 0 "<<"[end-entry]";throw(1);}
@@ -555,19 +491,18 @@ maxirrigFromReservoirs(0),abstraction_sum(0)
 		if ((minspende = (double*)calloc(OLs+SUMTRIBs+ZLs+1,sizeof(double)))==NULL) {(*WSstream) << "FATAL: routing: memory allocation error 13 "<<"[end-entry]";throw(1);}
 		if ((maxspende = (double*)calloc(OLs+SUMTRIBs+ZLs+1,sizeof(double)))==NULL) {(*WSstream) << "FATAL: routing: memory allocation error 14 "<<"[end-entry]";throw(1);}
 		if ((intzahl   = (double*)calloc(OLs+SUMTRIBs+ZLs+1,sizeof(double)))==NULL) {(*WSstream) << "FATAL: routing: memory allocation error 15 "<<"[end-entry]";throw(1);}
-		/* das reservieren der Spalten fuer diese Tabell erfolgt in
-	den einzelnen AUfrufen von SetRoutingParams(), weil erst
-	dann die Zeilenzahl bekannt sein wird */
+		/* The reservation of columns for this table takes place within the individual calls to SetRoutingParams(), because the number of rows is not known until that point.*/
+
 		if ((wqtab = (w_q_tabelle*)calloc(OLs+SUMTRIBs+ZLs+1,sizeof(w_q_tabelle)))==NULL) {(*WSstream) << "FATAL: routing: memory allocation error 16 "<<"[end-entry]";throw(1);}
-		/* das erste Gebiet ist immer das Zwischengebiet des Pegels, fuer das das Routing durchgefuehrt wird.
-	Dieser Pegel hat keine Translationzeit und auch keine Speicherverzoegerung (die Ganglinie fuer ein
-	Teilgebiet wird ja schon im Bodenmodell errechnet). */
+		/* The first area is always the intermediate area associated with the gauging station for which the routing is performed.
+		This gauging station has neither a translation time nor a storage delay (since the hydrograph for a sub-area is already 
+		calculated within the land-surface model). */
 		OL[0]  = TG;
 		kh[0]  = 0;
 		kv[0]  = 0;
 		gew[0] = abfrel[0][zarray[TG]];
 
-		/* einrichten der Speicher fuer die Indizierung der Zuleitungen, Ableitungen und Speicher sowie der  */
+		/* Setting up the memory for indexing the supply lines, outgoing lines and storage, as well as the  */
 		if (ZLs>0)
 		{
 			ZL_buffer   = new FileBuffer[ZLs+1];
@@ -663,7 +598,7 @@ maxirrigFromReservoirs(0),abstraction_sum(0)
 				}
 			}
 		}
-		initialized=0; // darf erst nach der letzten Adressuebergabe gesetzt werden
+		initialized=0; // may only be set after the final address handover
 	}
 	catch (int ex)
 	{
@@ -686,7 +621,7 @@ long jahra,long monata,long taga,long stundea,long minutea)
 	p_index=p_index-OLs-SUMTRIBs-ZLs;
 
 	int p_ALnr=0;
-	// Nummer des Ablaufes 
+	// abstraction code 
 
 	mystream.seekg(mystream.str().find(_AL_,mystream.tellg())+strlen(_AL_));
 	mystream >> p_ALnr;
@@ -696,7 +631,7 @@ long jahra,long monata,long taga,long stundea,long minutea)
 	subint=p_subint;
 	if (((OLs+SUMTRIBs+ZLs)==0)&&(total==NULL))
 	{
-		// reservieren von Speicher fuer Gesamtabfluss im total-array, wenn es in einem Quellgebiet nur eine Ableitung, aber kein Routing gibt
+		// allocate memory for total runoff in the 'total' array in cases where a source area has a diversion but no routing
 		// (OLs==0, ZLs==0, SUMTRIBs==0, evtl. SPs==0)
 		if ((total=(double**)calloc(tracer_count+1,sizeof(double*)))==NULL)
 		{
@@ -715,11 +650,11 @@ long jahra,long monata,long taga,long stundea,long minutea)
 {
 	long i;
 
-	//  jahra = jahra%100; /* uebergebenes Anfangsjahr modulo 100 -> Werte 0 .. 99 */
+	//  jahra = jahra%100; /* provided start year modulo 100 -> values ​​0 .. 99 */
 	p_index-=(OLs+SUMTRIBs);
 	ZL[p_index] = p_ZLnr;
 	ZL_art[p_index] = p_ZL_art;
-	if (ZL_art[p_index]==4) /* 4: Werte von File lesen */
+	if (ZL_art[p_index]==4) /* 4: reading values from file */
 	{
 		int Header_Rows=ZL_buffer[p_index].initialize(p_ZL_filename,0,100000);
 
@@ -742,7 +677,7 @@ long jahra,long monata,long taga,long stundea,long minutea)
 
 		// wind froward to the actual starting date
 		ZLjr=ZLmt=ZLtg=ZLse=ZLme=0;
-		ZL_buffer[p_index].SetBufPosRel(-1); // auf eine Position vor Beginn setzen
+		ZL_buffer[p_index].SetBufPosRel(-1); // set to a position before the start
 		while (!((ZLjr==jahra)&&(ZLmt==monata)&&(ZLtg==taga) && (ZLse == stundea) && (ZLme == minutea)))
 		{
 			ZL_buffer[p_index].NextRecord();
@@ -777,10 +712,10 @@ long jahra,long monata,long taga,long stundea,long minutea)
 	ZL_wert[0][p_index]=p_ZL_wert;
 }
 
-/* In dieser Routine werden fuer jede Gerinnestrecke (fuer jede Strecke muss die Routine aufgerufen werden)
-die Parameter uebergeben und gespeichert. Aus den Gerinnedaten wird eine w-q-Beziehung berechnet, die dann
-in einer Tabell gespeichert wird. Spaeter werden dann beim Routen die in dieser Tabelle festgehaltenen
-Translationszeiten und ggf. Speicherkoeffizienten einfach abgerufen bzw. linear interpoliert. */
+/* In this routine, parameters are passed and stored for each channel reach (the routine must be called for each reach). 
+A stage-discharge (w-q) relationship is calculated from the channel data and saved in a table. 
+Subsequently, during the routing process, the translation times—and, where applicable, storage coefficients—recorded 
+in this table are simply retrieved or determined via linear interpolation. */
 
 void routingclass::IterateManning(double *Q,double *B,double *T,double *R,double *v,double M,double I,int maxiter,double maxdiff)
 {
@@ -790,14 +725,14 @@ void routingclass::IterateManning(double *Q,double *B,double *T,double *R,double
 	do
 	{
 		valt =*v;
-		A   = *v > 0.0 ? (*Q) / (*v) : 0.0;         /* Querschnitssflaeche ergibt sich aus Abfluss und Geschwindigkeit                          */
-		*T   = A/(*B);                               /* Tiefe ergibt sich aus Querschnitssflaeche durch Breite                                   */
-		U   = 2.0*(*T)+*B;                          /* benetzter Umfang = 2*Tiefe + Breite (hier liesse sich auch Trapezprofil beruecksichtigen */
-		*R   = U> 0.0 ? A/U : 0.0;                   /* hydraulischer Radius aus Flaeche durch benetzten Umfang                                  */
-		*v   = *R > 0.0 ? M*pow((double)*R,(double)0.66667)*I : 0.0; /* Berechnung der sich daraus ergebenden Fliessgeschwindigkeit                              */
+		A   = *v > 0.0 ? (*Q) / (*v) : 0.0;         /* Cross-sectional area is determined by flow rate and velocity.                          */
+		*T   = A/(*B);                               /* Depth is derived from cross-sectional area divided by width.                                  */
+		U   = 2.0*(*T)+*B;                          /* wetted perimeter = 2*depth + width (a trapezoidal profile could also be considered here) */
+		*R   = U> 0.0 ? A/U : 0.0;                   /* hydraulic radius [calculated] as area divided by wetted perimeter                                  */
+		*v   = *R > 0.0 ? M*pow((double)*R,(double)0.66667)*I : 0.0; /* Calculation of the resulting flow velocity*/
 		k++;
 	}
-	while ((k<maxiter)&&(fabs(valt-*v) > maxdiff)); /* iterieren, solange sich v um mehr als 0.01 m/s aendert, aber max. 10 mal */
+	while ((k<maxiter)&&(fabs(valt-*v) > maxdiff)); /* Iterate as long as v changes by more than 0.01 m/s, but for a maximum of 10 times. */
 }
 
 void routingclass::SetRoutingParams(int p_index,int p_OL,int *p_numST,double p_kh,double p_kv,double p_Bh,double p_Bv,double p_Tm,double p_Mh,double p_Mv,
@@ -806,38 +741,38 @@ void routingclass::SetRoutingParams(int p_index,int p_OL,int *p_numST,double p_k
 	int i,k,z;
 	double Qdiffh,Qdiffv;
 
-	OL[p_index]  = p_OL;        /* Nummer des Oberliegers, p_index ist die laufende Nummer des Oberliegers in der aktuellen Routingvorschrift */
+	OL[p_index]  = p_OL;        /* Number of the preceding node; p_index is the sequential number of the preceding node within the current routing specification. */
 
-	if ((p_index>OLs)&&(p_index<=OLs+SUMTRIBs)) /* wenn die Routingstrecken aus mehreren Oberliegern gespeist wird (SUMTRIB) */
+	if ((p_index>OLs)&&(p_index<=OLs+SUMTRIBs)) /* when the routing reaches are fed by several upstream tributaries (SUMTRIB) */
 	{
-		indexST[p_index]=(int*)calloc(p_numST[0]+1,sizeof(int)); /* reservieren von Speicher fuer die Indizes der gemeinsam gerouteten Oberlieger */
-		for (i=0;i<=p_numST[0];i++) /* initialisieren der Indizes; im Element 0 ist die Anzahl enthalten */
+		indexST[p_index]=(int*)calloc(p_numST[0]+1,sizeof(int)); /* allocating memory for the indices of the co-routed upper-layer entities */
+		for (i=0;i<=p_numST[0];i++) /* initialize the indices; element 0 contains the count */
 		indexST[p_index][i]=p_numST[i];
 	}
 	else
 	{
-		indexST[p_index]=NULL; /* wenn der Routingkanal nur aus einem Oberlieger oder aus einem Zulauf gespeist wird, dann soll indexST NULL sein */
+		indexST[p_index]=NULL; /* If the routing channel is fed by only one upstream reach or one inflow, then indexST should be NULL. */
 	}
 
-	kh[p_index]  = p_kh  > 0 ? p_kh      : 0.01;     /* Speicherkonstante Hauptbett in h, minimal 0.01 h */
-	kv[p_index]  = p_kv  > 0 ? p_kv      : 0.01;     /* Speicherkonstante Vorland in h, minimal 0.01 h */
-	Bh[p_index]  = p_Bh  > 0 ? p_Bh      : 0.1;      /* Gerinnebreite in m minimal 0.1 m */
-	Bv[p_index]  = p_Bv  > 0 ? p_Bv      : 0.1;      /* Vorlandbreite in m minimal 0.1 m */
-	Tm[p_index]  = p_Tm  > 0 ? p_Tm      : 0.1;      /* Hauptbettiefe in m minimal 0.1 m */
-	Mh[p_index]  = p_Mh  > 0 ? p_Mh      : 1;        /* Gerinnerauhigkeit in (m^(1/3))/s minimal 1 m^(1/3)/s*/
-	Mv[p_index]  = p_Mv  > 0 ? p_Mv      : 1;        /* Vorlandrauhigkeit in (m^(1/3))/s minimal 1 m^(1/3)/s*/
-	I[p_index]   = p_I  > 0 ? sqrt(p_I): 0.0316;   /* Gerinnegefaelle in m/m minimal 0.001 = 1 m/km*/
-	L[p_index]   = p_L  > 0 ? p_L      : 1;        /* Gerinnelaenge in m minimal 1 m*/
-	AE[p_index]  = p_AE > 0 ? p_AE     : 0.000001; /* effektives EZG fuer Gerinne in km^2 minimal 1 m^2 */
-	minspende[p_index]   = p_minspende;           /* minimale Abflussspende fuer t-q-Beziehung */
-	maxspende[p_index]   = p_maxspende;           /* maximale Abflussspende fuer t-q-Beziehung */
-	intzahl[p_index]     = p_intzahl;             /* intervallanzahl, in der zwischen minspende und maxspende Tabellenwerte berechnet werden sollen */
-	subint      = p_subint;                      /* Anzahl Teilintervalle eines Zeitintervalls (z.B. 12 Teilintervalle a 5 Minuten) */
+	kh[p_index]  = p_kh  > 0 ? p_kh      : 0.01;     /* Storage constant main channel in h, minimal 0.01 h */
+	kv[p_index]  = p_kv  > 0 ? p_kv      : 0.01;     /* Storage constant flood plains in h, minimal 0.01 h */
+	Bh[p_index]  = p_Bh  > 0 ? p_Bh      : 0.1;      /* channel width in m minimal 0.1 m */
+	Bv[p_index]  = p_Bv  > 0 ? p_Bv      : 0.1;      /* flood plains width in m minimal 0.1 m */
+	Tm[p_index]  = p_Tm  > 0 ? p_Tm      : 0.1;      /* main channel depth in m minimal 0.1 m */
+	Mh[p_index]  = p_Mh  > 0 ? p_Mh      : 1;        /* main channel roughness in (m^(1/3))/s minimal 1 m^(1/3)/s*/
+	Mv[p_index]  = p_Mv  > 0 ? p_Mv      : 1;        /* flood plains roughness in (m^(1/3))/s minimal 1 m^(1/3)/s*/
+	I[p_index]   = p_I  > 0 ? sqrt(p_I): 0.0316;   /* channel slope in m/m minimal 0.001 = 1 m/km*/
+	L[p_index]   = p_L  > 0 ? p_L      : 1;        /* channel length in m minimal 1 m*/
+	AE[p_index]  = p_AE > 0 ? p_AE     : 0.000001; /* effective basin for the channel in km^2 minimal 1 m^2 */
+	minspende[p_index]   = p_minspende;           /* minimum specific runoff for t-q-relation */
+	maxspende[p_index]   = p_maxspende;           /* maximum specific runoff for t-q-relation */
+	intzahl[p_index]     = p_intzahl;             /* number of intervals for which table values ​​are to be calculated between the minimum donation and the maximum donation */
+	subint      = p_subint;                      /* Number of sub-intervals within a time interval (e.g., 12 sub-intervals of 5 minutes each) */
 	gem_Zul     = p_gem_Zul;
 	if (p_index==1)
-	{ /* nur beim ersten Durchlauf soll der Platz feur diese beiden Arrays belegt werden,
-	dass sie ueberhaupt erst hier und nicht schon im Construktor belegt wurden liegt daran, dass
-	sie vom Umfang erst durch subint bestimmbar werden, welches an diese function uebergeben wurde */
+	{ /* The memory for these two arrays should be allocated only during the first pass;
+		the reason they are allocated here—rather than in the constructor—is that
+		their size can only be determined via 'subint', which is passed to this function. */
 		total = (double**)calloc(tracer_count+1,sizeof(double*));
 		for (z=0;z<=tracer_count;z++)
 		total[z]=(double*)calloc(subint+1,sizeof(double));
@@ -846,8 +781,7 @@ void routingclass::SetRoutingParams(int p_index,int p_OL,int *p_numST,double p_k
 		for (z=0;z<=tracer_count;z++)
 		Qakt[z]=(double*)calloc(subint+1,sizeof(double));
 	}
-	/* nun ist die Intervallanzahl (Abflussintervalle WQ-Tabelle) bekannt, es
-	kann fuer die einzelnen wq-Tabellenspalten Speicher reservier werden */
+	/* Now that the number of intervals (outflow intervals in the WQ table) is known, memory can be allocated for the individual columns of the WQ table. */
 	if ((wqtab[p_index].sp_lskm2 = (double*)calloc((int)intzahl[p_index]+2,sizeof(double)))==NULL) {(*WSstream) << "FATAL: memory allocation error 1017 "<<"[end-entry]";throw(1);}
 	if ((wqtab[p_index].sp_mm    = (double*)calloc((int)intzahl[p_index]+2,sizeof(double)))==NULL) {(*WSstream) << "FATAL: memory allocation error 1018 "<<"[end-entry]";throw(1);}
 	if ((wqtab[p_index].Q        = (double*)calloc((int)intzahl[p_index]+2,sizeof(double)))==NULL) {(*WSstream) << "FATAL: memory allocation error 1019 "<<"[end-entry]";throw(1);}
@@ -861,67 +795,66 @@ void routingclass::SetRoutingParams(int p_index,int p_OL,int *p_numST,double p_k
 	if ((wqtab[p_index].Tv       = (double*)calloc((int)intzahl[p_index]+2,sizeof(double)))==NULL) {(*WSstream) << "FATAL: memory allocation error 1027 "<<"[end-entry]";throw(1);}
 	if ((wqtab[p_index].delta    =   (int*)calloc((int)intzahl[p_index]+2,sizeof(int  )))==NULL) {(*WSstream) << "FATAL: memory allocation error 1028 "<<"[end-entry]";throw(1);}
 	if ((wqtab[p_index].QvzuQ    = (double*)calloc((int)intzahl[p_index]+2,sizeof(double)))==NULL) {(*WSstream) << "FATAL: memory allocation error 1029 "<<"[end-entry]";throw(1);}
-	/* nun berechnen der Tabelle mit den Translationszeiten */
-	/* jeweiliges logarithmisches Increment der Spenden fuer die dann die Fliesszustaende berechnet werden */
+	/* now calculate the table of translation times */
+	/* the respective logarithmic increment of the flow rates for which the flow conditions are then calculated */
 	dq[p_index] = log(maxspende[p_index]/minspende[p_index])/intzahl[p_index];
 	lnq=log(maxspende[p_index])+dq[p_index];
-	vh=1.0; /* erste Geschwindigkeit geschaetzt */
-	for (i=(int)intzahl[p_index]+1;i>=1;i--) /* von oben nach unten Fuellen der Tabelle durch Berechnen der Fliessgeschwindigkeit und zugehoeriger DAten*/
+	vh=1.0; /* first velocity estimated */
+	for (i=(int)intzahl[p_index]+1;i>=1;i--) /* Filling the table from top to bottom by calculating the flow velocity and associated data */
 	{
-		lnq-=dq[p_index];        /* dekrementieren der Spende des logarithmus l/s/km2 */
-		wqtab[p_index].sp_lskm2[i] = qh   = exp(lnq);          /* Berechnen der Spende in l/s/km2 */
-		wqtab[p_index].sp_mm[i]    = 0.0036 * qh * InV/60;     /* Berechnen der Spende in mm/Zeitintervall */
+		lnq-=dq[p_index];        /* decrementing the logarithm's contribution l/s/km2 */
+		wqtab[p_index].sp_lskm2[i] = qh   = exp(lnq);          /* Calculating the specific runoff in l/s/km2 */
+		wqtab[p_index].sp_mm[i]    = 0.0036 * qh * InV/60;     /* Calculating the specific runoff in mm/Zeitintervall */
 		if (bUseTgAe_rel)
 		{
-			wqtab[p_index].Q[i] = Qh = qh / 1000.0*AE[p_index] / TgAe_rel; /* Berechnen des Abflusses in m^3/s */
+			wqtab[p_index].Q[i] = Qh = qh / 1000.0*AE[p_index] / TgAe_rel; /* Calculating the flow in m^3/s */
 		}
 		else
 		{
-			wqtab[p_index].Q[i] = Qh = qh / 1000.0*AE[p_index]; /* Berechnen des Abflusses in m^3/s */
+			wqtab[p_index].Q[i] = Qh = qh / 1000.0*AE[p_index]; /* Calculating the flow in m^3/s */
 		}
 		Tv = 0.0;
 		vv = 0.0;
-		Qv = 0.0; /* Anfangs wurde nicht ueberflutetes Vorland angenommen */
-		Rv = 0.0; /* Vorland wird zunaechst als nicht ueberflutet angesehen */
+		Qv = 0.0; /* Initially, it was assumed that the flood plains were not flooded. */
+		Rv = 0.0; /* Flood plains are initially considered not to be flooded. */
 
-		/* zunaechst Ermitteln von v, T und R fuer Hauptbett */
+		/* First, determine v, T, and R for the main channel. */
 
 		IterateManning(&Qh,&(Bh[p_index]),&Th,&Rh,&vh,Mh[p_index],I[p_index],50,(double)0.005);
 
-		/* wenn Th > Tm ist (Ausuferung tritt auf), muss Vorlandabfluss beruecksichtigt werden */
+		/* If Th > Tm (overbank flow occurs), flood plain discharge must be taken into account. */
 		if (Th>Tm[p_index])
 		{
-			vv = vh;  /* damit keine Division durch null auftritt beim Iterieren */
+			vv = vh;  /* so that no division by zero occurs during iteration */
 			k=0;
 			do
 			{
-				/* Abfluss nach Hauptbett und Vorland aufteilen */
+				/* Divide the outflow between the main channel and the flood plains */
 				Th_alt = Th;
 				Qh_alt = Qh;
-				/* an den Breiten gewichteter Mittelwert aus den Tiefen in Vorland
-		und Hauptbett (bezogen auf Hauptbett!) ist neue Hauptbettiefe */
+				/* A weighted average of the depths in the floodplains and the main channel (based on the main channel’s width) yields the new main channel depth. */
 				Th = (Th + Tv + Tm[p_index])/2.0;
-				Tv = Th - Tm[p_index]; /* neue Vorlandtiefe ist um dieselbe Differenz gestiegen, wie Hauptbettiefe abnimmt */
+				Tv = Th - Tm[p_index]; /* The new floodplain depth has increased by the same amount that the main channel depth has decreased. */
 
-				if (Th_alt>Th) /* Vorland bekommt nun mehr Abfluss */
+				if (Th_alt>Th) /* Floodplains are now receiving more runoff. */
 				{
-					Qdiffh = (Th_alt-Th)*Bh[p_index]*vh; /* was fuer eine Q-Aenderung bringt es im Hauptbett (gleiche Geschwindigkeit angenommen) */
-					Qdiffv = (Th_alt-Th)*Bv[p_index]*vv; /* dito erhoffte Vergroesserung des ABflusses im Vorland */
-					/* der Mittelwert aus beiden Q-Aenderungen wird nun abgegeben */
+					Qdiffh = (Th_alt-Th)*Bh[p_index]*vh; /* What kind of change in Q does it result in within the main channel (assuming the same velocity)? */
+					Qdiffv = (Th_alt-Th)*Bv[p_index]*vv; /* likewise, an anticipated increase in outflow within the floodplains */
+					/* The mean value of both Q-changes is now output. */
 					Qh -= Qdiffh < Qdiffv ? Qdiffh : Qdiffv;
 					Qv += (Qh_alt-Qh);
 				}
-				else /* Hauptbett bekommt mehr */
+				else /* main channel gets more */
 				{
-					Qdiffh = (Th-Th_alt)*Bh[p_index]*vh; /* was fuer eine Q-Aenderung bringt es im Hauptbett (gleiche Geschwindigkeit angenommen) */
-					Qdiffv = (Th-Th_alt)*Bv[p_index]*vv; /* dito erhoffte Vergroesserung des ABflusses im Vorland */
-					/* der kleinere der beiden Q-Aenderungen wird nun abgegeben */
+					Qdiffh = (Th-Th_alt)*Bh[p_index]*vh; /* What kind of change in Q does it result in within the main channel (assuming the same velocity)? */
+					Qdiffv = (Th-Th_alt)*Bv[p_index]*vv; /* likewise, an anticipated increase in outflow within the floodplains */
+					/* The smaller of the two Q-changes is now submitted. */
 					Qh += Qdiffh < Qdiffv ? Qdiffh : Qdiffv;
 					Qv -= (Qh-Qh_alt);
 				}
 				/*      Qh = Th/Th_alt * Qh;
 		Qv = Qv + (Qh_alt - Qh); */
-				/* nun beide Geschwindigkeiten, R's und Tiefen iterieren */
+				/* now iterate through both speeds, R values, and depths */
 				IterateManning(&Qh,&(Bh[p_index]),&Th,&Rh,&vh,Mh[p_index],I[p_index],50,(double)0.005);
 				IterateManning(&Qv,&(Bv[p_index]),&Tv,&Rv,&vv,Mv[p_index],I[p_index],50,(double)0.005);
 				k++;
@@ -931,9 +864,9 @@ void routingclass::SetRoutingParams(int p_index,int p_OL,int *p_numST,double p_k
 		/* Nun fuellen der Tabelle */
 		wqtab[p_index].vh[i]    = vh;
 		wqtab[p_index].vv[i]    = vv;
-		/* wqtab[_index].v ist die wichtige MITTLERE FLIESSGESCHWINDIGKEIT,
-	hier aber nicht ueber v=Q/A ermittelt (was dann v = (Qh+Qv)/(Ah+Av) lauten muesste),
-	sondern als Abflussanteilsgewichtetes Mittel aus vh und vv. */
+		/* wqtab[_index].v is the important MEAN FLOW VELOCITY,
+		which in this case is not determined via v=Q/A (which would be v = (Qh+Qv)/(Ah+Av)),
+		but rather as a mean of vh and vv, weighted by their respective flow contributions. */
 		wqtab[p_index].v[i]     = vh*(Qh/(Qh+Qv)) + vv*(Qv/(Qh+Qv));
 		//wqtab[p_index].v[i] = (Qh + Qv) / (Bh[p_index] *Th + Bv[p_index]*Tv);
 		wqtab[p_index].Rh[i]    = Rh;
@@ -944,18 +877,17 @@ void routingclass::SetRoutingParams(int p_index,int p_OL,int *p_numST,double p_k
 		/* Fliesszeit in h */
 		wqtab[p_index].t[i]     = L[p_index]/wqtab[p_index].v[i]/3600.0;
 	}
-	/* die richtige Anzahl Unterteilungen der Gesamtstrecke eines Gerinnes, damit sich Wellen nicht ueberholen koennen */
+	/* the correct number of subdivisions for the total length of a channel, to ensure that waves cannot overtake one another */
 	wqtab[p_index].n=1;
 	while ((wqtab[p_index].t[(int)intzahl[p_index]+1]/wqtab[p_index].n+InV/60.0)<(wqtab[p_index].t[1]/wqtab[p_index].n))
 	{
-		/* das Flowrouting muss dann fuer jede Gerinnestrecke in n Teilen ausgefuehrt werden,
-	wobei jedesmal dieselben Parameter gelten. So kann es nicht zum Ueberholen einer
-	langsameren durch eine schnelle Welle kommen */
+		/* The flow routing must then be performed in $n$ segments for each reach, with the same parameters 
+		applying in each case. This ensures that a faster wave cannot overtake a slower one. */
 		wqtab[p_index].n++;
 	}
-	/* je nach Anzahl der Unterteilungen der Strecke muss nun Speicher fuer die Zeiger auf die pro Teilstrecke
-	aktuell belegten Abflussarrayplaetze reserviert werden */
-	/* speichert nochmal den AUsfluss des letzten Zeitintervalles fuer ELS Berechnung */
+	/* Depending on the number of subdivisions of the route, memory must now be allocated for the pointers 
+	to the currently occupied drainage array positions for each sub-segment. */
+	/* saves the outflow from the last time interval again for ELS calculation */
 	if ((wqtab[p_index].Qaus       = matrix(0,(int)wqtab[p_index].n+1,0,subint+1))==NULL) {(*WSstream) << "FATAL: memory allocation error 1030 "<<"[end-entry]"; throw(1);};
 	if ((wqtab[p_index].qvzuq      = (double*)calloc((int)wqtab[p_index].n+2,sizeof(double)))==NULL) {(*WSstream) << "FATAL: memory allocation error 1031 "<<"[end-entry]"; throw(1);};
 	if ((wqtab[p_index].last_index =   (int*)calloc((int)wqtab[p_index].n+2,  sizeof(int)))==NULL) {(*WSstream) << "FATAL: memory allocation error 1032 "<<"[end-entry]"; throw(1);};
@@ -967,24 +899,26 @@ void routingclass::SetRoutingParams(int p_index,int p_OL,int *p_numST,double p_k
 	kh[p_index] = exp(-1.0/kh[p_index]);
 	kv[p_index] = exp(-1.0/kv[p_index]);
 
-	/* fuer jede Gerinnestrecke wird nun fuer jede der intzahl+1 vorgegebenen Spenden die Anzahl von 1/subint-tel Intervallen
-	berechnet, die der entsprechende Abfluss beim Routing vom Auslass entfernt abgelegt werden muss */
+	/* For each reach, the number of 1/subint-sized intervals—at which the corresponding outflow must be placed relative to 
+	the outlet during routing—is now calculated for each of the intzahl+1 specified contributions. */
 	int maxdelta=0;
 	for (i=1;i<=((int)intzahl[p_index]+1);i++)
 	{
 		wqtab[p_index].delta[i]=(int)(wqtab[p_index].t[i]/wqtab[p_index].n/InV*60.0*(double)subint);
 		if (wqtab[p_index].delta[i]>maxdelta)
 		{
-			maxdelta=wqtab[p_index].delta[i]; // es kann sein, dass beim �berfluten des Vorlandes die Gesamtfliessgeschwindigkeit kleiner wird
+			maxdelta=wqtab[p_index].delta[i]; // It is possible that the overall flow velocity decreases when the floodplain is inundated.
 		}
 	}
 
-	/* nun wird errechnet, wieviele 1/subint-tel Zeitintervalle fuer jede der maximal n Routingstrecken
-	maximal gespeichert werden muessen (also bei einer maximalen Verschiebungszeit von 1.75 Stunden
-	und InV = 1h sind es 21 Intervalle a 5 min, bei t = 5h und InV = 24h waeren es 3 Intervalle a 2 h,
-	dabei ist die in wqtab[_index].delta[1] gespeicherte Anzahl Intervalle die maximale Zahl pro Teilstrecke,
-	fuer die gesamte Strecke muss also der Inhalt von wqtab[].delta[1] mit der Anzahl der Teilstrecken
-	multipliziert werden. */
+	/* Next, a calculation is performed to determine the maximum number of time intervals (of duration 1/subint) 
+	that must be stored for each of the (up to n) routing paths. For example, with a maximum shift time of 1.75 hours 
+	and an interval duration (InV) of 1 hour, this results in 21 intervals of 5 minutes each; with a shift time 
+	of 5 hours and an interval duration of 24 hours, it would be 3 intervals of 2 hours each. 
+	The number of intervals stored in wqtab[_index].delta[1] represents the maximum count per 
+	individual path segment; therefore, for the entire route, the value in wqtab[].delta[1] must 
+	be multiplied by the number of segments.
+	 */
 	//  wqtab[p_index].n12t = (int)((wqtab[p_index].delta[1]+(double)subint)*wqtab[p_index].n);
 	wqtab[p_index].n12t = (int)((maxdelta+(double)subint)*wqtab[p_index].n);
 }
@@ -994,18 +928,18 @@ void routingclass::SetWeights()
 	int i,j;
 	double ftotal;
 	ftotal=0.0;
-	/* Gewichte aus abfrel entnehmen  A C H T U N G: Teilgebiete, die schon aus mehreren OLs bestehen,
-	und die in der Routing-Vorschrift vor dem aktuellen TG stehen, sind bereits mit dem Gewicht
-	versehen, das der Summe aller seiner Untergebiete am Gesamtgebiet entspricht!  */
+	/* Extracting weights from 'abfrel' — A T T E N T I O N: Sub-areas that already consist of several 
+	OLs (sub-units) and appear before the current sub-area in the routing specification have already 
+	been assigned a weight corresponding to the sum of all their constituent sub-areas relative to the total area!  */
 	for (j=0;j<=OLs;j++)
 	{
-		/* die erste ABfrage ist noetig, wenn ein Teilgebiet sich aus sich selbst 
-		ergibt (z.B. TG 10 aus OL 10 (...). Dann soll durchGewicht 0 erreicht werden, 
-		dass es trotzdem keine Fehler gibt */
+		/* The first query is necessary in cases where a sub-area is derived from itself 
+		(e.g., sub-area 10 from organizational unit 10 (...)). In such instances, 
+		setting the weight to 0 ensures that no errors occur.*/
 		gew[j] = (j>0)&&(zarray[OL[j]]==zarray[TG]) ? 0.0 : abfrel[0][zarray[OL[j]]]; 
 		ftotal += gew[j];
 	}
-	/* gewichte der SUMTRIB-Oberlieger -> Summe der Gewichte ist im Gewicht fuer den ersten in indexST auftretenden Oberlieger gespeichert */
+	/* Weights of the SUMTRIB upstream entities -> the sum of the weights is stored in the weight value for the first upstream entity that appears in indexST*/
 	for (i=1;i<=SUMTRIBs;i++)
 	{
 		gew[OLs+i]=abfrel[0][zarray[OL[OLs+i]]];
@@ -1015,21 +949,19 @@ void routingclass::SetWeights()
 		}
 		ftotal += gew[OLs+i];
 	}
-	/* Berechnen der Gewichte als Anteile am Teilgebiet TG */
+	/* Calculating the weights as proportions of the sub-area TG */
 	for (j=0;j<=OLs+SUMTRIBs;j++)
 	gew[j] = gew[j]/ftotal*TgAe_rel;
-	/* Ersetzen des Gewichtes des Zwischengebietes durch das Gewicht des gesamten
-	Teilgebietes am Gesamtgebiet. Somit kann fuer das Routing das Teilgebiet behandelt werden,
-	als ob es keine weiteren Untergebiete haette. Die Abflusswerte muessen vorher natuerlich durch
-	die fuer dieses Teilgebiet bereits gerouteten Abfluesse ersetz werden. */
+	/* Replace the weight of the intermediate area with the weight of the entire sub-area relative to the total area. 
+	This allows the sub-area to be treated for routing purposes as if it had no further sub-areas. Naturally, 
+	the runoff values ​​must first be replaced by the runoff values ​​already routed for this sub-area.. */
 	abfrel[0][zarray[TG]]=ftotal;
 
-	/* in abfrel[1][...] ist die jeweilige relative Einzugsgebietsflaeche gespeichert, die an der 
-	tatsaechlichen nur Flaeche Modelliert wird. Wird ein Gebiet als Oberlieger genutzt, dessen relative 
-	Einzugsgebietsflaeche auch schon kleiner als 1 war, so muss dieser Zufluss wieder mit dem Reziproken 
-	des im Oberliegergebiet geltenden relativen Gebietsanteiles multipliziert werden, um fuer das aktuelle
-	Gebiet zu einem richtig gewichteten Wert zu gelangen. Dies geschieht jeweils im Routing am Ende, bei der 
-	Ueberlagerung der Teilgebietszufluesse. */
+	/* In 'abfrel[1][...]', the respective relative catchment area—representing the portion of the actual area being modeled—is stored. 
+	If an area is used as an upstream contributor (an "upstream area") and its relative catchment area is already less than 1, then 
+	the inflow from this area must be multiplied by the reciprocal of the relative area fraction applicable to that upstream area; 
+	this ensures that the value is correctly weighted for the current area. 
+	This process takes place during the final routing stage, when the inflows from the various sub-areas are aggregated. */
 	abfrel[1][zarray[TG]]=TgAe_rel;
 
 	if (abfrel[0][0]>0)
@@ -1065,9 +997,9 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 {
 	int i,j,k,geb,ind;
 
-	/* entnehmen der Bewaesserungsmenge aus den Zufluessen, welche Quellfluesse sind 
-	(in maxirrig durch 0 gekennzeichnet). Die Bewaesserungsmenge ist schon im Modul irrigation
-	entnommen worden, bei Oberliegern auch im Teilgebiet des Oberliegers selbst */
+	/* Determine the irrigation volume from the inflows that are headwater streams 
+	(indicated by 0 in 'maxirrig'). The irrigation volume has already been accounted 
+	for in the 'irrigation' module; for upstream users, this also includes the volume within the upstream user's own sub-catchment. */
 	if ((zoneSW)&&(monat>0))
 	{
 		for (i=1;i<=OLs+SUMTRIBs;i++)
@@ -1084,8 +1016,8 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 					{
 						for (int z=0;z<=tracer_count;z++)
 						maxirrig[z][geb]=Q12ges[z][1][geb];
-						/* abziehen der in zoneSW gespeicherten Bewaesserungsmenge -> beide Angaben sind in mm; 
-			keine Aenderung der Concentrations noetig */
+						/* Subtract the irrigation amount stored in zoneSW -> both values ​​are in mm;
+						no change to the concentrations is necessary */
 						for (j=1;j<=subint;j++)
 						Q12ges[0][j][geb]-=(zoneSW[geb].sx); /* zoneSW[].sx is already the mean value (in abflussmodellklasse::run() calculated as one of the first commands)) */
 					}
@@ -1096,17 +1028,17 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 			{
 				for (int z=0;z<=tracer_count;z++)
 				maxirrig[z][geb]=Q12ges[z][1][geb];
-				/* abziehen der in zoneSW gespeicherten Bewaesserungsmenge -> beide Angaben sind in mm; 
-		keine Aenderung der Concentrations noetig */
+				/* Subtract the irrigation amount stored in zoneSW -> both values ​​are in mm;
+				no change to the concentrations is necessary */
 				for (j=1;j<=subint;j++)
 				Q12ges[0][j][geb]-=(zoneSW[geb].sx); /* zoneSW[].sx is already the mean value (in abflussmodellklasse::run() calculated as one of the first commands)) */
 			}
 		}
 	}
 
-	/* der Gesamtausfluss aus dem Gebiet einschliesslich der gerouteten Oberlieger ergibt sich dann als Summe
-	aus diesen Oberliegerabfluessen und dem am relativen Gebietsanteil des Zwischengebietes
-	gewichteten Abfluss des Zwischengebietes */
+	/* The total outflow from the area, including the routed contributions from upstream areas, is 
+	then the sum of these upstream outflows and the outflow from the intermediate area, 
+	weighted by the latter's relative share of the total area.*/
 	for (i=1;i<=subint;i++)
 	{
 		total[0][i]=gew[0]*Q12ges[0][i][zarray[TG]];
@@ -1114,12 +1046,12 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 		total[z][i]=Q12ges[z][i][zarray[TG]]; /* concentrations are not weighed */
 	}   
 
-	/* nun wird jede Routingstrecke einzeln abgearbeitet.
-	Zulaeufe werden ebenfalls geroutet, haben aber ein Gewicht von 0.0 (gew[OLs+1]...gew[OLs+ZLs])
-	und muessen nachher extra zum Gesamtabfluss addiert werden */
+	/* Each routing reach is now processed individually.
+	Inflow channels are also routed, but they have a weight of 0.0 (gew[OLs+1]...gew[OLs+ZLs])
+	and must subsequently be added separately to the total discharge. */
 	for (i=1;i<=OLs+SUMTRIBs+ZLs;i++)
 	{
-		geb = i<=OLs+SUMTRIBs ? zarray[OL[i]] : ZL[i-OLs-SUMTRIBs]+zonmax; /* wenn ein Zulauf geroutet wird, soll keine echte TG-Nummer, sondern die um die TG-Anzahl erhoehte ZL-Nummer genommen werden */
+		geb = i<=OLs+SUMTRIBs ? zarray[OL[i]] : ZL[i-OLs-SUMTRIBs]+zonmax; /* When an inflow (ZL) is routed, the value used should not be an actual transfer group (TG) number, but rather the inflow number incremented by the number of transfer groups. */
 
 		if ((monat > 0) && (i <= OLs + SUMTRIBs) && (riverflow_table))
 		{
@@ -1243,14 +1175,14 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 		}
 
 
-		/* Anzahl der maximalen Intervalle einer Teilstrecke errechnen, wird oft benoetigt und spart so Zeit */
+		/* Calculating the maximum number of intervals for a segment is a frequent requirement and helps save time. */
 		mi = wqtab[i].delta[1]+subint;
 
-		/* fuer die oberste der Teilstrecken sind die Abfluesse aus der Eingabedatei bzw dem Bodenmodell in Qges gegeben,
-	oder, wenn gemessene Zulaufganglinien verwendet werden, sie werden aus der Spendendatei geliefert
-	was vor Aufruf der Routing-Routinen in Q12ges kopiert wurde (jeweils <subint> gleiche Werte fuer ein Intervall.
-	Diese Werte werden nun in Qakt uebernommen, welches fuer jede unterliegende Teilstrecke dann jeweils
-	aus den gerouteten Werten der oberen Teilstrecken als Eingabeabfluss dient (Zufluss) */
+		/* For the uppermost reach, the outflows from the input file or the soil model are provided in 'Qges';
+		alternatively, if measured inflow hydrographs are used, they are supplied via the inflow data file.
+		These values ​​are copied into 'Q12ges' prior to invoking the routing routines (with identical values ​​for each interval '<subint>').
+		These values ​​are then transferred to 'Qakt', which serves as the input (inflow) for each subsequent downstream reach, 
+		derived from the routed values ​​of the reaches located further upstream. */
 
 		if ((gem_Zul >= 1) && (geb <= zonmax) && !((indexST[i]) && (i <= OLs + SUMTRIBs)) && (Spalte[geb] != 0) && (Spende != NULL) && (Spende[10][Spalte[geb]] > nodata))
 		{
@@ -1271,9 +1203,9 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 		}
 		else
 		{
-			/* wenn geb > zonmax ist, dann ist also ein Zulauf mit der Berechnung dran,
-		welcher NICHT aus der Spendendatei gelesen werden darf; es kann ein externer oder ein interner Zulauf sein,
-		in beiden Faellen wird davon ausgegangen dass in Q12ges auch die Tracerkonzentrationen enthalten sind */
+		/* If geb > zonmax, then an inflow—which must not be read from the source/supply file—is being factored into the calculation; 
+		this could be an external or an internal inflow. In either case, 
+		it is assumed that Q12ges also includes the tracer concentrations. */
 			for (k = 1; k <= subint; k++)
 			{
 				for (int z = 0; z <= tracer_count; z++)
@@ -1302,16 +1234,16 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 		}
 		else
 		{
-			/* innerhalb der einzelnen Strecken gibt es je j Teilstrecken,
-			dabei wird von oben nach unten geroutet */
+			/* Within each individual route, there are several sub-routes;
+			routing takes place from top to bottom. */
 			for (j = (int)wqtab[i].n; j >= 1; j--)
 			{
-				/* welcher Abflussbereich ist fuer  den maximalen Abfluss in diesem Intervall gueltig?
-			(Index in w-q-tabelle wqtab, daraus berechnet sich die Verschiebung fuer den gesamten
-			Zufluss der <subint> Teilintervalle) */
+				/* Which runoff range is applicable for the maximum runoff within this interval?
+			(Index in the w-q table wqtab; this is used to calculate the shift for the total
+			inflow from the <subint> sub-intervals) */
 				ber = getbereich(i, maxflow(Qakt[0]));
 
-				/* wie gross ist die aktuelle Verschiebung? */
+				/* what is the current displacement? */
 				ver = wqtab[i].delta[ber];
 				/* calculating the actual decay factor for the time, the water is running down the channel */
 				for (int z = 1; z <= tracer_count; z++)
@@ -1322,49 +1254,44 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 						tracer_info[z].routdecfact = exp(-(ver*InV / subint / 60 / 24) / (tracer_info[z].half_time*_1_ln2_));
 				}
 
-				/* Verschiebung auf Index im fluss-array umrechnen */
+				/* Convert an offset into an index within the flow array*/
 				ver = subint + 1 + (j - 1)*mi + ver;
 
-				/* hier muss nun ab dem Index "ver" die Werte von Qakt rein,
-			wobei je nach letztem last_index entweder ueberolltes Wasser
-			zwischengespeichert werden muss (Lastindex >= ver) oder,
-			bei Luecken zwischen Lastindex und ver, diese Luecken gefuellt
-			werden muessen */
+				/* Starting from index "ver", the values ​​from Qakt must be inserted here;
+			depending on the most recent "last_index", this will involve either
+			buffering any "overflow" water (if last_index >= ver) or,
+			in the event of gaps between "last_index" and "ver", filling those gaps.*/
 				if (ver > (wqtab[i].last_index[j] + 1))
 				{
-					/* Auffuellen von Luecken aus dem Speicher */
+					/* Filling gaps from memory */
 
 					if (fluss[0][geb][wqtab[i].last_index[j]] >= Qakt[0][1])
 					{
-						/* der Normalfall: Luecken entstehen beim Ablaufen eines Hochwassers,
-				also ist der aktuelle Abfluss kleiner als der vorhergehende */
+						/* The typical scenario: gaps emerge as a flood recedes—meaning the current discharge is lower than the preceding one. */
 						Qref = Qakt[0][1];
-						for (int z = 1; z <= tracer_count; z++) /* for (z=1 ist richtig, weil CQref[0] nicht gebraucht wird! */
+						for (int z = 1; z <= tracer_count; z++) /* for (z=1 is correct because CQref[0] is not used! */
 							CQref[z] = Qakt[z][1];
 					}
 					else
 					{
-						/* beim Austreten des Wassers ins Vorland kann aber die Geschwindigkeit nach dem
-				in der Translationszeitenberechnung genutzten, am jeweiligen Abfluss
-				in Hauptbett und Vorlaendern gewichteten Fliessgeschwindigkeitsmittel
-				ploetzlich groesser werden, also muss dann der Abfluss des
-				vorherigen Intervalles, der ja noch im letzten (mit last_index bezeichneten
-				Arrayelement liegt, aufgefuellt werden.
-				*/
+					/* However, when water spills onto the floodplains, the flow velocity may suddenly exceed the mean 
+					velocity—calculated for the respective discharge across the main channel and floodplains and used in 
+					the translation-time computation. Consequently, the discharge from the preceding interval—which is 
+					still stored in the final array element (denoted by `last_index`)—must be supplemented.
+					*/
 						k = wqtab[i].last_index[j];
 						Qref = fluss[0][geb][k];
-						for (int z = 1; z <= tracer_count; z++) /* for (z=1 ist richtig, weil CQref[0] nicht gebraucht wird! */
+						for (int z = 1; z <= tracer_count; z++) /* for (z=1 is correct because CQref[0] is not used! */
 							CQref[z] = fluss[z][geb][k];
 					}
 
 					diff = (ver - wqtab[i].last_index[j] - 1)*Qref;
 
-					/* in dieser Programmversion wird zunaechst erstmal davon ausgegangen,
-			dass ueberollt auch negativ werden kann. Bei spaeterem Ueberollen neuer
-			Wellen wird es dann wieder aufgefuellt. So bleibt die Bilanzreinheit auf lange
-			Sicht gewaehrt */
+					/* In this version of the program, it is initially assumed that the rolled-over amount can become negative. 
+					As new waves are rolled over subsequently, this balance is replenished. In this way, 
+					the integrity of the balance is maintained over the long term.*/
 
-					wqtab[i].ueberrollt[0][j] -= diff; /* beim Entnehmen von Wasser aus dem Puffer muessen die Konzentrationen nicht neu berechnet werden */
+					wqtab[i].ueberrollt[0][j] -= diff; /* When withdrawing water from the buffer, the concentrations do not need to be recalculated. */
 
 					for (k = wqtab[i].last_index[j] + 1; k < ver; k++)
 					{
@@ -1377,14 +1304,13 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 				{
 					if (k <= wqtab[i].last_index[j])
 					{
-						/* speichern ueberrollten Wassers, auch dabei ist es normal, dass ein ansteiegendes
-				Hochwasser kleinere ABfluesse ueberrollt, also werden die kleineren ABfluesse des vorherigen
-				Intervalles in ueberrollt gespeichert. Beim Rueckzug des Wassers ins Hauptbett
-				wird v nach dem gewaehlten Verfahren der am relativen Anteil am Gesamtabfluss
-				gewichteten Mittelung der Geschwindigkeiten im Hauptbett und auf dem Vorland dagegen groesser,
-				was dazu fuehrt, das der aktuelle Abfluss gespeichert werden muss, und der alte Abfluss
-				ungestoert seinen Weg fortsetzen kann.
-				*/
+						/* ...the storage of overtopped water—it is normal for rising floodwaters to overtop smaller drainage channels, 
+						meaning that the smaller flows from the preceding interval are effectively stored as they are overtopped. 
+						Conversely, as the water recedes back into the main channel, the velocity $v$—calculated according to the 
+						chosen method (a weighted average of the velocities in the main channel and on the floodplains, based on 
+						their relative contribution to the total discharge)—increases. This necessitates the storage of the current 
+						flow, while the previous flow is able to continue its course undisturbed..
+						*/
 						if (fluss[0][geb][k] <= Qakt[0][k - ver + 1])
 						{
 							/* mixing of tracers in buffer <ueberrollt> */
@@ -1406,12 +1332,12 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 							wqtab[i].ueberrollt[0][j] += Qakt[0][k - ver + 1];
 						}
 					}
-					/* nun noch einfaches kopieren der Qakt-Abfluesse in die Fluss-array-Felder */
+					/* now simply copy the Qakt outflows into the flow array fields */
 					for (int z = 0; z <= tracer_count; z++)
 						fluss[z][geb][k] = Qakt[z][k - ver + 1];
 				}
 
-				/* Werte verschieben, das eigentliche Routing, aber nun um konstant <subint> Werte */
+				/* Shifting values—the actual routing—but now by constant <subint> values */
 				for (k = 1 + (j - 1)*mi; k <= j*mi; k++)
 				{
 					for (int z = 0; z <= tracer_count; z++)
@@ -1420,55 +1346,55 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 					for (int z = 1; z <= tracer_count; z++)
 						fluss[z][geb][k] *= tracer_info[z].routdecfact;
 				}
-				/* neuen last_index berechnen */
+				/* calculate new last_index */
 				wqtab[i].last_index[j] = ver - 1;
 
-				/* nach dem Routen werden die ersten <subint> Abfluesse aus der ersten Strecke
-			die letzten <subint> in der zweiten Teilstrecke sein (muessen aber eventuell
-			nach vorn geschoben werden, weshalb sie nun gleichzeitig Qakt[1..subint] in
-			dieser Teilstrecke werden (auuserdem wird nun die Retention berechnet) */
+				/* Following the routing process, the initial <subint> outflows from the first reach will 
+				become the final <subint> outflows in the second reach (though they may need to be shifted 
+				forward in time, effectively becoming Qakt[1..subint] for this reach; additionally, 
+				the retention is calculated at this stage). */
 
-				/* zunaechst Feststellen des Abflussbereichs des Ausflusses im aktuellen
-			Intervall in der wq-Tabelle der aktuellen Strecke i */
+				/* First, determine the discharge area of ​​the outflow in the current
+				interval in the wq table of the current section i */
 //				ber = getbereich(i, maxflow(&(fluss[0][geb][1 + (j - 1)*subint])));
 				ber = getbereich(i, maxflow(&(fluss[0][geb][1 + (j - 1)*mi]))); // new 20210505: corrected index for ber calculation
 
 				for (k = 1 + (j - 1)*mi; k <= subint + (j - 1)*mi; k++)
 				{
-					/* nun uebernehmen der verschobenen Abfluesse in Qakt
-			(als Eingabe in naechstes Teilelement)
-			sowie in wqtab[i].Qaus, weil diese Abfluesse noch fuer den
-			Auslaufterm der Retentionsberechnung im folgenden Intervall
-			benoetigt werden */
-					Qh = fluss[0][geb][k] * (1.0 - wqtab[i].QvzuQ[ber]);                /* aktueller Hauptbettabfluss */
-					Qv = fluss[0][geb][k] * wqtab[i].QvzuQ[ber];                 /* aktueller Vorlandabfluss   */
-					Qh_alt = wqtab[i].Qaus[j][k - (j - 1)*mi] * (1.0 - wqtab[i].qvzuq[j]); /* letzter Hauptbettabfluss   */
-					Qv_alt = wqtab[i].Qaus[j][k - (j - 1)*mi] * wqtab[i].qvzuq[j];  /* letzter Vorlandabfluss     */
+				/* now incorporating the shifted outflows into Qakt
+				(as input for the next sub-element)
+				as well as into wqtab[i].Qaus, since these outflows 
+				are still required for the outflow term of the 
+				retention calculation in the subsequent interval */
+					Qh = fluss[0][geb][k] * (1.0 - wqtab[i].QvzuQ[ber]);                /* aktueller main channelabfluss */
+					Qv = fluss[0][geb][k] * wqtab[i].QvzuQ[ber];                 /* aktueller flood plainsabfluss   */
+					Qh_alt = wqtab[i].Qaus[j][k - (j - 1)*mi] * (1.0 - wqtab[i].qvzuq[j]); /* letzter main channelabfluss   */
+					Qv_alt = wqtab[i].Qaus[j][k - (j - 1)*mi] * wqtab[i].qvzuq[j];  /* letzter flood plainsabfluss     */
 
 					Qakt[0][k - (j - 1)*mi] = Qh * (1.0 - kh[i]) + Qh_alt*kh[i] + Qv * (1.0 - kv[i]) + Qv_alt*kv[i];
 
-					/* Qaus = Qakt, Qakt wird pro Teilstrecke veraendert,
-			Qaus wird im naechsten Intervall aber noch benoetigt */
+					/* Qaus = Qakt, Qakt is changed for each segment,
+			but Qaus is still required in the next interval */
 					wqtab[i].Qaus[j][k - (j - 1)*mi] = Qakt[0][k - (j - 1)*mi];
 
 				}
 
-				/* Verhaeltnis des Vorland- zum Gesamtabfluss fuer aktuellen Ausfluss
-			aus der Teilstrecke j im i-ten Routingelement wird im sonst nicht
-			benutzten 0-ten Element des aktuellen Ausflusses gespeichert, um
-			im naechsten Intervall die Retentionberechnung fuer die Vorland- und
-			Hauptbettkomponenten jeweils richtig berechnen zu koennen (was den
-			Leerlaufterm angeht). "ber" wurde bereits fuer den (unretentionierten)
-			aber gerouteten Ausfluss bestimmt. Wenn nur noch weniger als 0.1 %
-			des Gesamtabflusses vom Vorland kommen, wird QvzuQ auf 0 gesetzt, dann
-			geht es anschliessend schneller */
+				/* The ratio of the flood plain discharge to the total discharge for the current outflow 
+				from sub-reach *j* in the *i*-th routing element is stored in the otherwise unused 0-th 
+				element of the current outflow array. This ensures that, in the next time interval, the 
+				retention calculation for both the flood plain and main channel components can be performed 
+				correctly (specifically regarding the "idle" or residual term). The value "ber" has already 
+				been determined for the (non-retained) but routed outflow. If the contribution from the 
+				flood plains drops to less than 0.1% of the total discharge, the ratio *QvzuQ* is set to 0, 
+				which subsequently speeds up the computation.
+				*/
 
 				wqtab[i].qvzuq[j] = wqtab[i].QvzuQ[ber];
 			}
 		}
 
 		if (i<=OLs+SUMTRIBs)
-		{ /* als letzte Aktion in jeder Routingstrecke wird der geroutete Abfluss zum Gesamtabfluss addiert */
+		{ /* as the final action in each routing reach, the routed outflow is added to the total outflow */
 			/* bei der letzten Teilstrecke ist Qakt[k]==fluss[zarray[OL[i]]][k] */
 			for (k=1;k<=subint;k++)
 			{
@@ -1506,14 +1432,18 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 		}
 		else
 		{ 
-			// AE[i]/TgAe ist die relative Groesse des Zuflussgebietes am Gebiet des
-			// betrachteten TG's, wobei darin die Groesse des Zuflussgebietes nicht enthalten sein darf.
-			// Wenn AE[i] z.B. 0.5*TgAe ist, dann wird der aus dem Zulauf stammende
-			// Abfluss in Bezug auf das gesamte TG nur noch zu 50% gewichtet. Beim Einlesen derZufluesse wurde
-			// der Zufluss von m3/s in mm/Zeitintervall umgewandelt, dabei wird Q durch AE geteilt. Hier wird daswieder
-			// rueckgangig gemachtund aus der Spende bezogen auf das fiktive Einzugsgebiet des Zuflusses wird eine
-			// Spende bezogen auf das modell-Teilgebiet (in m3s_to_mmh:  mm/h = _m3s*3600000/60*_InV/AE/1000000;
-			// durch mm/h/AE*TgAe wird daraus: mm/h = m3/s*3600000/60*InV/TgAe/1000000, also eine Spende, bezogen auf TgAe
+			// AE[i]/TgAe represents the relative size of the inflow catchment area with respect to the 
+// catchment area of ​​the sub-catchment (TG) under consideration; note that the area of ​​the 
+// sub-catchment itself must not be included in this inflow catchment area. 
+// For example, if AE[i] equals 0.5*TgAe, then the runoff originating from the inflow is 
+// weighted at only 50% relative to the entire sub-catchment (TG). During the input process, 
+// the inflow was converted from m³/s to mm/time interval by dividing the flow rate (Q) by the 
+// catchment area (AE). Here, this operation is reversed: the runoff rate—originally 
+// expressed in relation to the inflow's specific (fictitious) catchment area—is 
+// recalculated in relation to the model's sub-catchment area. Specifically, in the 
+// `m3s_to_mmh` function, the calculation is: mm/h = (m³/s * 3,600,000 / 60 * InV) / AE / 1,000,000. 
+// By multiplying this by (TgAe / AE), it becomes: mm/h = (m³/s * 3,600,000 / 60 * InV) / TgAe / 1,000,000— 
+// effectively expressing the runoff rate in relation to TgAe.
 			for (k=1;k<=subint;k++)
 			{
 				v1 = total[0][k];
@@ -1526,11 +1456,11 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 	}
 
 
-	/* Das Teilgebietsergebnis wird in des Q12ges-array geschrieben, von dort wird spaeter das
-	naechste Teilgebiet geroutet und es werden die Ergebnisse geschrieben */
-	for (int z=0;z<=tracer_count;z++) 
+	/* The sub-area result is written to the Q12ges array; from there, 
+	the next sub-area will subsequently be routed, and its results will also be written */	
+	for (int z=0;z<=tracer_count;z++)
 	{
-		total[z][0]=0.0; /* fuer mittleren Abfluss und mittlere Konzentrationen */
+		total[z][0]=0.0; /* for average discharge and average concentrations */
 	}
 
 	for (i=1;i<=subint;i++)
@@ -1539,22 +1469,22 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 		{
 			Q12ges[z][i][zarray[TG]]=total[z][i];
 		}
-		total[0][0]+=total[0][i]; /* nur Abflussmenge wird zunaechst addiert, Konzentrationen werden anschliessend gewichtet gemittelt */
+		total[0][0]+=total[0][i]; /* Initially, only the flow volumes are added together; concentrations are subsequently calculated as a weighted average. */
 	}
-	/* nun steht in total[0][0] die Summe der Abfluesse und in total[0][i] der jeweilige Intervallabfluss */
+	/* Now, total[0][0] contains the sum of the outflows, and total[0][i] contains the outflow for the respective interval. */
 	for (i=1;i<=subint;i++)
 	{
-		/* nun gewichtete Mittelung der Konzentrationen der tracer */
+		/* now, weighted averaging of the tracer concentrations*/
 		for (int z=1;z<=tracer_count;z++)
 		total[z][0]+=total[0][0]>0?(total[z][i]*(total[0][i]/total[0][0])):0.0; /* gewichtet am Anteil des Abflusses im Teil-Intervall gemessen am Gesamtintervall */
 	}
 
-	/* nun noch den Mittelwert fuer die Ausgabe in die Statistikdatei errechnen */
+	/* now calculate the mean value for output to the statistics file*/
 	Qges[0][zarray[TG]] = total[0][0]/(double)subint;
 	for (int z=1;z<=tracer_count;z++) Qges[z][zarray[TG]] = total[z][0];
 
-	/* nun festlegen der maximalen Entnahmemenge im naechsten Zeitintervall (in mm/zone)
-	sowie Entnahme der im Bewaesserungsmodul berechneten Menge (in zoneSW gespeichert in mm/Zone)
+	/* now determine the maximum extraction amount for the next time interval (in mm/zone)
+	as well as the extraction of the amount calculated in the irrigation module (stored in zoneSW in mm/zone)
 */
 	if ((zoneSW)&&(monat>0))
 	{
@@ -1581,18 +1511,18 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 	}
 
 	abstraction_sum=0;
-	/* nun koennen aus dem Speicher oder aus dem Abfluss in Qges noch die Abgaben in Fremdgebiete
-	abgezogen werden, wenn ALs > 0 ist */
+	/* Now, any outflows to external areas—whether from storage or from the drainage outlet—
+	can be subtracted from Qges, provided that AL_s > 0. */
 	if (ALs > 0)
-	{ /* in die entsprechenden Qges-Elemente, die sich hinter den <zonmax> Elementen fuer echte Teilgebiete
-	aufsteigend entsprechend der Nummer der ALs einordnen */
+	{ /* into the corresponding Qges elements, which are arranged—following the <zonmax> elements 
+	  for actual sub-areas—in ascending order according to the AL number */
 		double irr=0;
-		// Bew�sserungsentnahme aus dem letzten Zeitschritt im irrigation-model muss noch entnommen werden k�nnen, dieser Rest muss also im Fluss bzw. im Speicher bleiben
+		// It must still be possible to extract irrigation water from the final time step in the irrigation model; this remaining amount must therefore stay in the river or the reservoir.
 		if ((zoneSW)&&(monat>0))
 		{
 			irr = InV*60.0*mmh_to_m3s(maxirrigFromReservoirs[0][zarray[TG]],TgAe/TgAe_rel,InV); // Umrechnen mm/Interval in m^3
 		}
-		flowmax = SPs>0 ? m3s_to_mmh((Speicher[SPs].Vakt[0]-irr)/InV/60.0,TgAe/TgAe_rel,InV) : Qges[0][zarray[TG]]; /* maximaler Abfluss in einem Intervall in m3/s -> dann laeuft Speicher aber leer! */
+		flowmax = SPs>0 ? m3s_to_mmh((Speicher[SPs].Vakt[0]-irr)/InV/60.0,TgAe/TgAe_rel,InV) : Qges[0][zarray[TG]]; /* maximum outflow over an interval in m³/s — but then the reservoir will run dry! */
 		for (i=1;i<=ALs;i++) /* first: outflows (abstractios), second: satisfy irrigation water demand */
 		{
 			if (Abstraction[i].AL_art!=8) // abstractions from reservoir with AL_art==8 will be handled in SP_class 
@@ -1603,29 +1533,29 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 				{
 					if (SPs==0)
 					{
-						flowm3s[z]=Qges[z][zarray[TG]]; /* uebernehmen der Konzentrationen fuer das Schreiben der Abgaben */
+						flowm3s[z]=Qges[z][zarray[TG]]; /* adopting the concentrations for the purpose of writing the assessments */
 					}
 					else
 					{
 						flowm3s[z]=Speicher[SPs].Vakt[z];
 					}
 				}
-				if (monat>0)  /* soll in der Initialisierung nicht geschrieben werden */
+				if (monat>0)  /* should not be written during initialization */
 				{
 					Abstraction[i].WriteAbstraction(jahr,monat,tag,stunde,minute,flowm3s);
 				}
 				if (SPs==0) // otherwise, AL amounts will be taken from SP-elements later (using abstraction_sum)
 				{
-					/* wenn kein Speicher da ist, dann muss die Ableitung nur vom aktuellen Abfluss abgezogen werden
-			(ist nie groesser als Qges, da flowmax maximal Qges ist) */
-					/* Konzentrationen BLEIBEN GLEICH!! */
+					/* If there is no storage, then the diversion simply needs to be subtracted from the current outflow
+						(it is never greater than Qtotal, since flowmax is at most Qtotal) */
+					/* Concentrations REMAIN THE SAME!! */
 					Qges[0][zarray[TG]]-=flowmmh;
 					for (j=1;j<=subint;j++)
 					{
 						Q12ges[0][j][zarray[TG]]-=flowmmh;
 					}
 				}
-				/* bei internen Ableitungen muss die Ableitung nun noch im Qges-Array gespeichert werden als Zulauf derselben Nummer */
+				/* For internal abstractions, the abstraction must now also be stored in the Qges array as an inflow with the same number. */
 				if (     (Abstraction[i].AL_art==3) // _intern_
 					  || (Abstraction[i].AL_art==6) // _intern_with_rule
 				   ) 
@@ -1642,13 +1572,13 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 		}
 		
 	}
-	// der in Qges gespeicherte Abfluss kann nun in den Speicher geleitet werden,
-	// um die Abgaberegel anzuwenden. 
+	// The outflow stored in Qges can now be directed into the reservoir,
+	// in order to apply the release rule.
 	if (SPs > 0)
 	{
 		for (i=1;i<=SPs;i++)
 		{
-			// zun�chst entnehmen der Bew�sserungsmenge aus den Speichern, aber nur aus dem letzten Speicher einer Serie
+			// initially draw the irrigation volume from the storage units, but only from the last storage unit in a series
 			double irr=0;
 			if ((zoneSW)&&(monat>0)&&(i==SPs))
 			{
@@ -1676,7 +1606,7 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 					{
 						flowm3s[z]=Speicher[i].Vakt[z];
 					}
-					// Werte aus Abstraction from Reservoir in Qges-Array kopieren 
+					// Copy values ​​from 'Abstraction from Reservoir' into a Qges array
 					for (j=1;j<=subint;j++)
 					{
 						Q12ges[0][j][zonmax+AL[al]]=flowm3s[0];
@@ -1695,17 +1625,17 @@ void routingclass::Routing(long jahr,long monat,long tag,long stunde,long minute
 
 			Qges[0][zarray[TG]]=m3s_to_mmh(Speicher[i].Abakt,TgAe/TgAe_rel,InV);
 
-			// Abgabekonzentrationen muessen nun noch mit dem Wert der Konzentrationen im Speicher belegt werden 
+			// The discharge concentrations must now be assigned the values ​​of the concentrations present in the storage.
 			for (int z=1;z<=tracer_count;z++) Qges[z][zarray[TG]]=Speicher[i].Vakt[z];
-			// fuer das weitere Routing muessen die Werte noch in Q12ges uebernommen werden
+			// For further routing, the values ​​must also be incorporated into Q12ges.
 			for (j=1;j<=subint;j++)
 			{
 				for (int z=0;z<=tracer_count;z++)
 				Q12ges[z][j][zarray[TG]]=Qges[z][zarray[TG]];
 			}
-			if (monat>0)  /* soll in der Initialisierung nicht geschrieben werden */
+			if (monat>0)  /* should not be written during initialization */
 			{
-				// verf�gbare Bew�sserungsmenge aus Speicher berechnen in mm bezogen auf aktuelles Teilgebiet
+				// calculate available irrigation volume from storage in mm, relative to the current sub-area
 				if (i==SPs)
 				{
 					maxirrigFromReservoirs[0][zarray[TG]] = m3s_to_mmh(Speicher[i].Vakt[0]/60.0/InV,TgAe/TgAe_rel,InV);
@@ -1852,13 +1782,13 @@ sondern der Index im OL-Array von 1...OLs */
 void routingclass::set_initial_last_index()
 {
 	int i,j,k,ber;
-	/* hier werden nun die zum Initialabfluss passenden Verschiebungsintervalle ausgerechnet
-	und anschliessend dieser Wert (jeweils die Anzahl von 1/<subint>-tel Zeitintervallen) in
-	dem fuer die entsprechende Teilstrecke der gerade bearbeiteten Routingstrecke
-	zustaendigen Element von wqtab[strecke].last_index[teilstrecke] abgelegt, so dass
-	beim ersten Routen festgestellt werden kann, ob der nach dem Initialabfluss
-	kommende erste Modellabfluss die vorher berechneten Abfluesse ueberrollt oder
-	hinter ihnen zurueckbleibt. */
+	/* Here, the displacement intervals corresponding to the initial outflow are calculated;
+	subsequently, this value (expressed as a number of 1/<subint> time intervals) is
+	stored in the element of `wqtab[strecke].last_index[teilstrecke]`—which
+	corresponds to the specific segment of the routing path currently being processed—so that,
+	during the initial routing step, it can be determined whether the first model outflow
+	following the initial outflow overtakes the previously calculated outflows or
+	lags behind them. */
 
 	for (i=1;i<=OLs+SUMTRIBs+ZLs;i++) /* einzelne Strecken */
 	{
@@ -1867,26 +1797,26 @@ void routingclass::set_initial_last_index()
 		for (j=1;j<=wqtab[i].n;j++) /* Teilstrecken innerhalb der einzelnen Strecken */
 		{
 			for (k=1;k<=subint;k++) wqtab[i].Qaus[j][k]=Qges[0][geb];
-			/* beim Unterscheiden in Vorland- und Hauptbettretention muss
-		in jedem Zeitintervall fuer den AUslaufterm bekannt sein, wieviel
-		Abfluss im vorigen Zeitintervall im Vorland bzw. im Hauptbett abfloss.
-		In Qaus ist nur der Gesamtabfluss gespeichert. In
-		wqtab[Teilstrecke].QvzuQ[ber] wird fuer jeden Abfluss das Verhaeltnis von Vorland- zu
-		gesamtabfluss festgehalten, dieser Wert muss von einem Teilintervall
-		ins naechste gerettet werden, um das Auslaufen von Hauptbett und Vorland getrennt
-		berechnen zu koennen. Als initialwert wird erstmal null gesetzt (wenn man
-		in einem Hochwasser anfaengt zu modelleiren, koennte es anfaenglich zusaetzliche
-		Retention durch das AUffuellen der Vorlaender geben, die hier also leer angenommen
-		werden*/
+			/* When distinguishing between retention in floodplains and the main channel, 
+			it is necessary to know—for each time interval—how much of the flow in the 
+			preceding interval occurred within the floodplains versus the main channel. 
+			Since only the total discharge is stored in `Qaus`, the ratio of floodplain 
+			discharge to total discharge is tracked for each flow value in wqtab[sub-reach].QvzuQ[ber]. 
+			This value must be carried over from one time interval to the next to allow for the 
+			separate calculation of the outflow (recession) from the main channel and the floodplains. 
+			An initial value of zero is assumed; note that if modeling begins during a flood event, 
+			there might initially be additional retention due to the filling of the floodplains—which 
+			are assumed to be empty at the start in this approach.
+			*/
 			wqtab[i].qvzuq[j]=0.0;
 
-			/* letztes belegtes Element pro Teilstrecke: die ersten subint Elemente sind die
-		Breite eines Abflusses, ((j-1)*wqtab[i].delta[1]+subint) gibt den offset zur naechsten
-		Teilstrecke an, wqtab[i].delta[ber] ist schliesslich die Verschiebung, die
-		fuer den Initialabfluss berechnet wurde (in getbereich()). Der last_index gilt
-		fuer eine erfolgte Translation um ein Zeitintervall, d.h., es wird kein
-		Zeigerdrehen mehr nach diesen Festlegungen ausgefuehrt, die Speicher
-		sind nun im abarbeitungsfaehigen Zustand. */
+			/* Last occupied element per subsection: the first subint elements represent the width of 
+			a discharge; ((j-1)*wqtab[i].delta[1]+subint) specifies the offset to the next subsection; 
+			and wqtab[i].delta[ber] represents the shift calculated for the initial discharge (in getbereich()). 
+			The last_index applies following a translation by one time interval—meaning that no further 
+			pointer rotation is performed based on these settings, and the memory structures are now in 
+			a state ready for processing. 
+			*/
 			wqtab[i].last_index[j] = subint + (j-1)*(wqtab[i].delta[1]+subint) + wqtab[i].delta[ber];
 		}
 	}
@@ -1897,9 +1827,9 @@ void routingclass::Print_W_Q_Table()
 	char *dateiname;
 	int i,j;
 	FILE *datei;
-	/* In dieser function werden die in SetRoutingParams() berechneten
-W_Q_Tabellen fuer jede Strecke in eine Datei geschrieben. Der Dateiname
-setzt sich aus wq_table.<streckennummer> zusammen */
+	/* In this function, the W_Q tables calculated in SetRoutingParams() 
+	are written to a file for each route. 
+	The filename is constructed as wq_table.<route_number>. */
 	dateiname = (char*)calloc(101,sizeof(char));
 	for (i=1;i<=OLs+SUMTRIBs+ZLs;i++)
 	{
@@ -2050,8 +1980,8 @@ void routingclass::ClearMemory()
 							}
                         }
                 }
-                // fluss darf hier nicht freigegebenw werden, weil es nur ein �bergebener Parameter war!
-                // die einlenen Array-Elemente wurden jedoch von den einzelnen Instanzen reserviert und muessen also freigegeben werden
+                // 'fluss' must not be released here, because it was merely a passed-in parameter!
+                // However, the individual array elements were reserved by the respective instances and must therefore be released.
 
 		if (wqtab)
 		{
@@ -2368,7 +2298,7 @@ void routingclass::ReadStorageFile(FILE *storagefile, char *storagefilename, dou
 	}
 
 	/* now the content of the river channels and subchannels are stored for each tributary and for each tracer */
-	for (i=1;i<=OLs+SUMTRIBs;i++) /* Initialabfluss in fluss-array setzen fuer jeden Oberlieger */
+	for (i=1;i<=OLs+SUMTRIBs;i++) /* Set the initial outflow in the river array for each upstream reach. */
 	{
 		if (indexST[i])
 		{
@@ -2453,7 +2383,7 @@ void routingclass::ReadStorageFile(FILE *storagefile, char *storagefilename, dou
 				}
 			}
 		}
-		geb = i<=OLs+SUMTRIBs ? zarray[OL[i]] : ZL[i-OLs-SUMTRIBs]+zonmax; /* wenn ein Zulauf geroutet wird, soll keine echte TG-Nummer, sondern die um die TG-Anzahl erhoehte ZL-Nummer genommen werden */
+		geb = i<=OLs+SUMTRIBs ? zarray[OL[i]] : ZL[i-OLs-SUMTRIBs]+zonmax; /* When an inflow (ZL) is routed, the value used should not be an actual transfer group (TG) number, but rather the inflow number incremented by the number of transfer groups. */
 		for (z=0;z<=tracer_count;z++)
 		{
 			fscanf(storagefile,"%d%d",&st_int1,&st_int2); //(tracer/flow index and tributary subbasin)
@@ -2531,9 +2461,9 @@ void routingclass::ReadStorageFile(FILE *storagefile, char *storagefilename, dou
 			filepos++;
 		}
 	}
-	for (i=1;i<=ZLs;i++) /* Initialabfluss in fluss-array setzen fuer jeden Oberlieger */
+	for (i=1;i<=ZLs;i++) /* Set the initial outflow in the river array for each upstream reach. */
 	{
-		geb = ZL[i]+zonmax; /* wenn ein Zulauf geroutet wird, soll keine echte TG-Nummer, sondern die um die TG-Anzahl erhoehte ZL-Nummer genommen werden */
+		geb = ZL[i]+zonmax; /* When an inflow (ZL) is routed, the value used should not be an actual transfer group (TG) number, but rather the inflow number incremented by the number of transfer groups. */
 		for (z=0;z<=tracer_count;z++)
 		{
 			fscanf(storagefile,"%d%d",&st_int1,&st_int2); //(tracer/flow index and tributary subbasin)
@@ -2771,10 +2701,10 @@ routingclass::~routingclass()
 ClearMemory();
 }
 */
-/*~~~~~~~~~~~~~~~~~~~~ Ende der Routing - routinen ~~~~~~~~~~~~~~~~~ */
+/*~~~~~~~~~~~~~~~~~~~~ end of routing - routinen ~~~~~~~~~~~~~~~~~ */
 
 
-/* ~~~~~~~~~~~~~~~~~~~~ Beginn der Abflussmodellroutinen ~~~~~~~~~~~~~~~~~ */
+/* ~~~~~~~~~~~~~~~~~~~~ begin abflussmodell routines ~~~~~~~~~~~~~~~~~ */
 
 void abflussmodellklasse::SetRiverflow_tableAdress(riverflow_table_type *adresse)
 {
@@ -2798,7 +2728,7 @@ int abflussmodellklasse::count_substr(char *satz,const char *substring)
 	temp=newstring(strlen(satz)+2,1);
 	temp2=newstring(strlen(satz)+2,1);
 	strcpy(temp,satz);
-	/* Anzahl substring in satz zaehlen: */
+	/* Count the number of substrings in a sentence: */
 	i=0;
 	while (strstr(temp,substring))
 	{
@@ -2995,10 +2925,10 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 		//		if (do_it == 2) gem_Zul = 1;
 		//		if (do_it == 3) gem_Zul = 2;
 
-		/* die relativen Anteile der Teilgebiete am Gesamtgebiet werden extra gefuehrt, da sie fuer ganze Pegelgebiete
-	groesser werden. Die Gesamtsumme der Relativanteile wird etwa 2..3 sein, da viele Pegel doppelt und
-	dreifach zaehlen.
-	*/
+		/* The relative shares of the sub-areas within the total area are tracked separately, 
+		as they become larger when considering entire gauging-station catchment areas. 
+		The grand total of these relative shares will be approximately 2–3, since many gauging stations are counted two or three times.
+		*/
 
 		num_ST=(int*)calloc(10,sizeof(int));
 
@@ -3016,16 +2946,16 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 		rtarget[1]=(int*)calloc(zonmax+1,sizeof(int)); /* targets of subbasins */
 		rtarget[2]=(int*)calloc(zonmax+1,sizeof(int)); /* index of the routing object instance for getting relative area for m3/s output */
 
-		/* Spalte haelt fuer jedes Teilgebiet fest, welche Spalte der Spendendatei mit ddem Teilgebiet korrespondiert,
-	diese Werte nuessen in der STeuerdatei durch blanks getrennt fuer jedes Teilgebiet angegeben werden.
-	Hat ein Teilgebiet keine korrespondierende Spalte in der Spendendatei, dann wird 0 eingetragen */
+		/* The "column" entry specifies, for each sub-area, which column in the donation file corresponds 
+		to that sub-area; these values ​​must be provided in the control file, separated by spaces, 
+		for each sub-area. If a sub-area has no corresponding column in the donation file, a 0 is entered. */
 		Spalte = (int*)calloc(zonmax+1,sizeof(int));
 		for (int i=1;i<=zonmax;i++) Spalte[i]=0;
 
 		LastResults = p_LastResults;
 		
-		/* Dieses Teilmodell nimmt Anfangszeiten entgegen, die es zum Suchen in der Spendendatei braucht, alle anderen Teilmodelle
-	dagegen nehmen Endzeiten entgegen, um ihre Berechnung beenden zu koennen */
+		/* This sub-model receives start times, which it requires for searching within the donation file; 
+		in contrast, all other sub-models receive end times in order to be able to complete their calculations. */
 		jahra   = jra;
 		monata  = mta;
 		stundea = sta;
@@ -3076,14 +3006,15 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 		if (numcoldescriptors>0) satz1=fgets(satz1,_stringsize_,steuerdatei);
 		fscanfln(steuerdatei,"%d",&timeoffset,"Zeitoffset fuer Beginn der R-square-Berechnung fuer ",tstr);
 
-		/* routing ist eine Struktur, die fuer jede Gruppe von Teilgebieten, die zusammengefasstwerden sollen,
-	einen Parametersatz speichert (Anzahl Teilgebiete (OLs), Nummern der Teilgebiete (OL), Nummer des Gesamt(Teil)gebietes (TG),
-	die Routingparameter fuer jedes OL (kh, kv, Th, Mh, Mv, Bh, Bv, I, L, AE usw.) sowie die Gewichte der OL und des TG relativ zum Gesamt-TG.
-	Beim Routing muss in einer Reihenfolge vorgegangen werden, dass immer zuerst die obersten Teilgebiete geroutet werden.
-	Die Ergebnisse dieses Routings gehen dann in die unteren Teilgebiets-routings ein.
-	Zunaechst muss die Anzahl von Routingvorschriften gezaehlt werden (alle Zeilen, die nach den ersten 7 Eintraegen im
-	Abflussmodell stehen, sind Routingvorschriften, bis eine Leerzeile kommt. Ein neues Teilgebiet wird an "TG" erkannt
-	*/
+		/* "Routing" is a structure that stores a set of parameters for each group of sub-areas to be aggregated. 
+		This includes the number of sub-areas (OLs), the identifiers for these sub-areas (OL), 
+		the identifier for the overall (sub-)area (TG), the routing parameters for each OL (kh, kv, Th, Mh, Mv, Bh, Bv, I, L, AE, etc.), 
+		and the weights of the individual OLs and the TG relative to the overall TG. 
+		The routing process must be carried out in a specific sequence, ensuring that the uppermost sub-areas are always routed first. 
+		The results of this routing are then incorporated into the routing processes for the sub-areas located further downstream. 
+		First, the number of routing specifications must be determined (all lines following the initial 7 entries in 
+		the runoff model are considered routing specifications, continuing until an empty line is encountered). 
+		A new sub-area is identified by the "TG" label.	*/
 		anzrout=0;
 		anz_OL=0; anz_ZL=0; anz_AL=0; anz_SP=0; anz_SUMTRIB=0; anz_et=0;
 		if (!feof(steuerdatei)) tstr=fgets(tstr,_stringsize_,steuerdatei);
@@ -3175,9 +3106,9 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 			}
 		}
 
-		/* Es wird aus der einzulesenden Datei der Abflussspenden und aus den simulierten Abfluessen ein Effizienz-
-	Kriterium gebildet (R-square). Dazu muss angegeben werden, welche Spalte in der Spenden-Datei mit welchem Teilgebiet
-	kommuniziert. */
+		/* An efficiency criterion (R-squared) is calculated based on the runoff data (runoff per unit area) 
+		from the input file and the simulated runoff values. 
+		To do this, it must be specified which column in the runoff data file corresponds to which sub-area.. */
 		effizienz = (Tstatist**)calloc(21,sizeof(Tstatist*));
 		log_effi  = (Tstatist**)calloc(21,sizeof(Tstatist*));
 		for (int i=0;i<=20;i++)
@@ -3197,7 +3128,7 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 			}
 		}
 
-		/* Absuchen der Steuerdatei nach routing-Vorschriften, "TG" wird als Schluesselwort benutzt */
+		/* Searching the control file for routing rules; "TG" is used as a keyword. */
 		if (!feof(steuerdatei))
 		{
 			satz1=fgets(satz1,_stringsize_,steuerdatei);
@@ -3208,7 +3139,7 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 			"2nd run, (1st run: o.k.)"<<"[end-entry]";
 			throw(38);
 		}
-		/* Jeder Satz, in dem "TG" vorkommt, wird auf Oberlieger "OL" untersucht. */
+		/* Every sentence containing "TG" is examined for the presence of an "upper-tier" element ("OL"). */
 		anzrout=0;
 		tmax=0;
 		strcpy(satz3,satz1);
@@ -3216,12 +3147,12 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 		while (strstr(satz3,_TG_))
 		{
 			(*WSstream) << "reading routing description "<<(anzrout+1)<<"[end-entry]";
-			/* Ein Satz mit einer Routing - Vorschrift ist gefunden */
+			/* A sentence containing a routing rule has been found. */
 			anzrout++;
 
 			std::stringstream mystream;
 			std::string ss;
-			strcpy(satz1,satz3); /* nun wieder uebernehmen des Inhaltes von satz3 in Satz1, um diesen auszuwerten */
+			strcpy(satz1,satz3); /* now transfer the content of sentence 3 back into sentence 1 in order to evaluate it */
 			do
 			{
 				if (satz1[strlen(satz1)-1]=='\n') satz1[strlen(satz1)-1]='\0';
@@ -3242,18 +3173,18 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 					throw(38);
 				}
 			}
-			/* wenn satz1 "TG" enthaelt, so ist das der Beginn einer neuen
-		Routingvorschrift, die spaeter ausgewertet wird. satz1 bleibt erhalten in satz3 */
+			/* If satz1 contains "TG", this marks the beginning of a new routing rule that 
+			will be evaluated later. satz1 is preserved in satz3. */
 			while (  (!strstr(satz1,_TG_)) && ( (strstr(satz1,_SUMTRIB_)) || (strstr(satz1,_OL_)) || (strstr(satz1,_AL_)) || (strstr(satz1,_ZL_)) || (strstr(satz1,_SP_)) ));
 			mystream << ss;
 
-			strcpy(satz3,satz1); /* Inhalt von satz1 wird in satz3 zwischengespeichert */
+			strcpy(satz3,satz1); /* The content of satz1 is temporarily stored in satz3. */
 
 			strcpy(satz1,ss.c_str());
 			strcpy(satz2,ss.c_str());
 
-			/* Feststellen, wieviele Oberlieger _OL_, Zulaeufe _ZL_,
-		Abgaben _AL_ und Speicher _SP_ im Gebiet sind */
+			/* Determine the number of upstream areas _OL_, inflows _ZL_,
+		abstractions _AL_ and reservoirs _SP_ there are */
 
 			p__OL      = count_substr((char*)mystream.str().c_str(),_OL_);
 			p__SUMTRIB = count_substr((char*)mystream.str().c_str(),_SUMTRIB_);
@@ -3262,7 +3193,7 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 			p__AL      = count_substr((char*)mystream.str().c_str(),_AL_);
 			p__SP      = count_substr((char*)mystream.str().c_str(),_SP_);
 			
-			/* Nummer des Teilgebietes lesen */
+			/* reading number/code of sub basin */
 			mystream.seekg(mystream.str().find(_TG_)+2);
 			mystream >> tg;
 			if ((tg > zonmaxwert)||(zarray[tg]<=0)||(zarray[tg]>zonmax))
@@ -3271,17 +3202,17 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 				throw(41);
 			}
 
-			/* TgAe Einzugsgebietsgroesse des Teilgebietes lesen */
+			/* TgAe reading area size of the sub basin */
 			mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 			mystream >> p_AE;
 
-			/* TgAe_rel relative Einzugsgebietsgroesse des Teilgebietes lesen
-		(wenn ein OL nicht normal mitgeroutet, sondern als Zulauf aus
-		einer externen Datei geroutet wird) */
+			/* Read the relative catchment area size (TgAe_rel) of the sub-area
+		(in cases where an upstream area [OL] is not routed in the standard manner, 
+		but is instead routed as an inflow from an external file) */
 			mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 			mystream >> p_AErel;
 
-			/* eine neue Routing-Instanz einrichten */
+			/* set up a new routing instance*/
 			routing[anzrout] = new routingclass(
 				retvalue,WSstream,steuername,LogLevel,InV,
 				zonmax,p__OL,p__SUMTRIB,p__et,p__ZL,p__AL,
@@ -3294,7 +3225,7 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 			if (retvalue!=0) throw retvalue;
 			rtarget[2][zarray[tg]]=anzrout;
 			k=0;
-			/* Lesen der Routingparameter fuer die Oberlieger nacheinander */
+			/* Reading the routing parameters for the upstream areas one after another */
 			while (mystream.str().find(_OL_,mystream.tellg())!=std::string::npos)
 			{
 				for (int i=0;i<=9;i++) num_ST[i]=0;
@@ -3317,43 +3248,43 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 					"the same subbasin. Use a reservoir instead.\n"<<"[end-entry]";
 					throw(41);
 				}
-				/* Retentionskonstante Hauptbett dieses Oberliegers */
+				/* storage retention constant main channel for the actual upstream area */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_kh;
 
-				/* Retentionskonstante Vorland dieses Oberliegers */
+				/* storage retention constant flood plains for the actual upstream area */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_kv;
 
-				/* Breite des Gerinnes dieses Oberliegers */
+				/* withd of the channel for the actual upstream area*/
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_Bh;
 
-				/* Breite des Vorlandes dieses Oberliegers */
+				/* width of the flood plains for the actual upstream area*/
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_Bv;
 
-				/* Tiefe des Hauptbettes dieses Oberliegers */
+				/* Depth of the main channel for the actual upstream area*/
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_Th;
 
-				/* Manningbeiwert des Gerinnes dieses Oberliegers */
+				/* Manning roughness coefficient of the main channel for the actual upstream area*/
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_Mh;
 
-				/* Manningbeiwert des Vorlandes dieses Oberliegers */
+				/* Manning roughness coefficient of the flood plains for the actual upstream area*/
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_Mv;
 
-				/* Gefaelle des Gerinnes dieses Oberliegers */
+				/* slope of the main channel for the actual upstream area*/
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_I;
 
-				/* Laenge des Gerinnes dieses Oberliegers */
+				/* length for the actual channel */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_L;
 
-				/* effektives Einzugsgebiet dieses Oberliegers */
+				/* effectiv basin size (area) for the actual upstream area */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_AE;
 
@@ -3367,15 +3298,15 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 			}
 			//(*WSstream) << "DEBUG: done: reading OL parameters "<<"[end-entry]";
 
-			/* Lesen der Routingparameter fuer die SUMTRIBS nacheinander */
+			/* Reading the routing parameters for the SUMTRIBS one by one*/
 			mystream.clear();
 			mystream.seekg(0,std::ios::beg); // reset the read position in order to start from the very beginning when looking for SUMTRIB
 			while (mystream.str().find(_SUMTRIB_,mystream.tellg())!=std::string::npos)
 			{
-				for (int i=0;i<=9;i++) num_ST[i]=0; /* zunaechst nullsetzen der Teilgebietsnummern fuer alle potentiellen SUMTRIB-Oberlieger */
-				k++; /* k zaehlt weiter von OLs! */
+				for (int i=0;i<=9;i++) num_ST[i]=0; /* First, set the sub-area numbers to zero for all potential SUMTRIB upstream areas.*/
+				k++; /* k counts onwards after OLs! */
 
-				/* Nummer (Zone) des 1. Oberliegers aller gemeinsam gerouteten Oberlieger */
+				/* Number (zone) of the first upstream entity among all jointly routed upstream entities*/
 				mystream.seekg(mystream.str().find(_SUMTRIB_,mystream.tellg())+strlen(_SUMTRIB_));
 				mystream >> p__OL;
 				if ((p__OL > zonmaxwert)||(zarray[p__OL]<=0)||(zarray[p__OL]>zonmax))
@@ -3390,7 +3321,7 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 					"the same subbasin. Use a reservoir instead."<<"[end-entry]";
 					throw(41);
 				}
-				/* nun lesen der restlichen Oberlieger-Nummern und Belegen des num_ST-arraya */
+				/* now reading the remaining upper-tier numbers and populating the num_ST array */
 				
 				n=1;
 				while (rtarget[0][n]>0) n++;
@@ -3413,43 +3344,43 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 					}
 				}
 
-				/* Retentionskonstante Hauptbett dieses Oberliegers */
+				/* storage retention constant main channel for this upstream area */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_kh;
 
-				/* Retentionskonstante Vorland dieses Oberliegers */
+				/* storage retention constant flood plains for this upstream area */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_kv;
 
-				/* Breite des Gerinnes dieses Oberliegers */
+				/* main channel width for this upstream area */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_Bh;
 
-				/* Breite des Vorlandes dieses Oberliegers */
+				/* flood plain width for this upstream area */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_Bv;
 
-				/* Tiefe des Hauptbettes dieses Oberliegers */
+				/* main channel depth for this upstream area  */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_Th;
 
-				/* Manningbeiwert des Gerinnes dieses Oberliegers */
+				/* Manning roughness coefficient main channel for this upstream area */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_Mh;
 
-				/* Manningbeiwert des Vorlandes dieses Oberliegers */
+				/* Manning roughness coefficient flood plains for this upstream area */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_Mv;
 
-				/* Gefaelle des Gerinnes dieses Oberliegers */
+				/* channel slope for this channel */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_I;
 
-				/* Laenge des Gerinnes dieses Oberliegers */
+				/* channel length for this channel */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_L;
 
-				/* effektives Einzugsgebiet dieses Oberliegers */
+				/* effective basin for this upstream area*/
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_AE;
 
@@ -3458,19 +3389,19 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 			}
 			//(*WSstream) << "DEBUG: done: reading SUMTRIB parameters "<<"[end-entry]";
 
-			/* nocheinmal Wiederherstellen des Satzes 1, um nun die Zulaufparameter lesen zu koennen */
+			/* Restoring record 1 once again, in order to now be able to read the input parameters */
 			mystream.clear();
 			mystream.seekg(0,std::ios::beg); // reset the read position in order to start from the very beginning when looking for SUMTRIB
 
 			ZL_modus = (char*)calloc(20,sizeof(char));
 			ZL_filename = (char*)calloc(300,sizeof(char));
-			/* Lesen der Routingparameter fuer die Zuleitungen nacheinander */
+			/* Reading the routing parameters for the supply lines one by one */
 			while (mystream.str().find(_ZL_,mystream.tellg())!=std::string::npos)
 			{
-				for (int i=0;i<=9;i++) num_ST[i]=0; /* nullsetzen der Teilgebietsnummern fuer alle potentiellen SUMTRIB-Oberlieger */
+				for (int i=0;i<=9;i++) num_ST[i]=0; /* resetting the sub-area numbers for all potential SUMTRIB upstream areas */
 				k++;
 				ZL_reihe=0;
-				/* Nummer des Zulaufes */
+				/* Inlet number */
 				mystream.seekg(mystream.str().find(_ZL_,mystream.tellg())+strlen(_ZL_));
 				mystream >> p__ZL;
 
@@ -3482,7 +3413,7 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 					" but the codes ranges from 1 to at least "<<p__ZL<<"! in "<<instanzname<<"[end-entry]";
 					throw(42);
 				}
-				/* bei Zulaeufen erst den Modus und gegebenenfalls den Dateinamen und die Spalte der Datei lesen */
+				/* For inflows, first read the mode and, if applicable, the filename and the file column. */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> ZL_modus;
 
@@ -3520,43 +3451,43 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 				}
 				routing[anzrout]->SetZulaufModus(k,p__ZL,ZL_art,ZL_filename,ZL_reihe,ZL_spalte,ZL_wert,jahra,monata,taga,stundea,minutea);
 
-				/* Retentionskonstante Hauptbett dieses Oberliegers */
+				/* storage retention constant main channel for thos upstream area */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_kh;
 
-				/* Retentionskonstante Vorland dieses Oberliegers */
+				/* storage retention constant flood plains for thos upstream area */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_kv;
 
-				/* Breite des Gerinnes dieses Oberliegers */
+				/* main channel width for thos upstream area */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_Bh;
 
-				/* Breite des Vorlandes dieses Oberliegers */
+				/* flood plain width for thos upstream area */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_Bv;
 
-				/* Tiefe des Hauptbettes dieses Oberliegers */
+				/* main channel depth for this channel */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_Th;
 
-				/* Manningbeiwert des Gerinnes dieses Oberliegers */
+				/* Manning roughness coefficient main channel for this channel */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_Mh;
 
-				/* Manningbeiwert des Vorlandes dieses Oberliegers */
+				/* Manning roughness coefficient flood plains for this channel */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_Mv;
 
-				/* Gefaelle des Gerinnes dieses Oberliegers */
+				/* main channel slope for this channel */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_I;
 
-				/* Laenge des Gerinnes dieses Oberliegers */
+				/* main channel length for this channel */
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_L;
 
-				/* effektives Einzugsgebiet dieses Oberliegers */
+				/* effective basin area of this upstream area*/
 				mystream.seekg(mystream.str().find("=",mystream.tellg())+1);
 				mystream >> p_AE;
 
@@ -3565,23 +3496,23 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 			}
 			//(*WSstream) << "DEBUG: done: reading ZL parameters "<<"[end-entry]";
 
-			/* nun lesen der Parameter fuer die Ableitungen */
+			/* now reading the parameters for the abstractions */
 			mystream.clear();
 			mystream.seekg(0,std::ios::beg);
 			while (mystream.str().find(_AL_,mystream.tellg())!=std::string::npos)
 			{
-				/* die Nummern der Ableitungen koennen mit denen der Zuleitungen identisch sein, dann
-		gilt: wenn die Ableitung im Abarbeitungsschema vor der gleichlautenden Zuleitung
-		auftaucht, dann wird noch im gleichen Zeitintervall die Ableitung beruecksichtigt,
-		anderenfalls erst im folgenden Intervall (wenn also die Zuleitung vor der Ableitung
-		definiert wurde. Wenn bei einer Zuleitung das Schluesselwort "intern"
-		definiert wurde, die Werte also nicht constant sind oder aus einer Datei gelesen
-		werden, muss es auch eine Ableitung mit diesem Schluesselwort geben, wobei dann
-		natuerlich die Ableitung die gleiche Nummer wie die angezielte Zuleitung haben muss.
-		Ableitung und Zuleitung muessen sich jeweils auf ein anderes Gebiet beziehen, duerfen also,
-		wenn sie in einer einzigen Routingvorschrift gleichzeitig auftreten, nicht diegleiche
-		Nummer haben, weil Ableitungen am AUslass, Zuleitungen aber beliebig im Gebiet erfolgen
-		koennen! */
+				/* The numbers assigned to abstractions can be identical to those assigned to inflows. 
+				In such cases, the following rule applies: if an abstraction appears before an inflow 
+				with the same number in the processing sequence, the abstraction is taken into account 
+				within the same time interval; otherwise, it is considered in the subsequent interval 
+				(i.e., if the inflow was defined before the abstraction). If an inflow is defined with 
+				the keyword "internal"—meaning its values ​​are not constant or are not read from a file—
+				there must also be a corresponding abstraction with the same keyword; naturally, this 
+				abstraction must share the same number as the associated inflow. Furthermore, an abstraction
+				and an inflow must refer to different domains. Consequently, if they both appear within 
+				the same routing instruction, they cannot have the same number, as abstractions are 
+				located at an exit point, whereas inflows can be positioned anywhere within the domain.
+				*/
 				k++;
 				routing[anzrout]->SetAblaufModus(steuerdatei,k,mystream,p_subint,jahra,monata,taga,stundea,minutea);
 				//(*WSstream) << "DEBUG: read AL parameters for AL "<<p__AL<<"[end-entry]";
@@ -3637,13 +3568,13 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 
 
 
-		/* suchen der maximalen Anzahl an zu verschiebenden 1/subint-tel Zeitintervallen */
+		/*	determining the maximum number of 1/subint-length time intervals to be shifted */
 		tmax = 0;
 		for (int i=1;i<=anzrout;i++)
 		tmax=routing[i]->getmaxdelta((int)tmax);
 
-		/* Gewichte neu berechnen (fuer Summe Teilgebiete=1, daraus wird jeweils das
-	Gewicht eines Pegeleinzugsgebietes am Gesamtgebiet berechnet) */
+		/* Recalculate weights (based on the sum of sub-areas equaling 1; 
+		this is used to determine the weight of each gauge catchment area relative to the total area) */
 		for (int i=1;i<=anzrout;i++)
 		{
 			routing[i]->SetWeights();
@@ -3674,39 +3605,39 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 		lastresultsindex=Qstat->schreibzonenwerte("gerouteter Abfluss je (Gesamt)Teilgebiet ",instanzname,LastResults,maxLastResults);
 #endif
 
-		/* Einrichten eines Speicherarrays, welches jeden Fluss fuer maxinal tmax Intervalle zwischenspeichert
-	(wegen der Translation, wobei jedes Zeitintervall in <subint> Unterintervalle aufgeteilt ist!).
-	im fluss[1..subint,x] steht fuer den x. Fluss der geroutete Abfluss im aktuellen Intervall
-	In fluss[1+subint..2*subint,x] steht dann der Abfluss aus dem naechsten Intervall usw. Die Werte werden am Beginn des Routings
-	aus Qges uebernommen und soweit, wie es ihrer Translationszeit (aus wqtab.delta[Q]) entspricht hinter dem aktuellen
-	Wert eingeordnet.
-	Die (Zwischengebiets)-Abfluesse in Routing-Elemente werden auch erst uebernommen,
-	jedoch dann durch das Routing-Ergebnisse ueberschrieben (das sich aus der Ueberlagerung der gerouteten Oberlieger
-	abfluesse und dem Zwischengebietsabfluss ergibt, weshalb die Uebernahme zunaechst auch noetig ist. */
+		/* Setting up a storage array that buffers each flow for a maximum of tmax intervals
+	(to account for translation, with each time interval divided into $subint$ sub-intervals!).
+	The array fluss[1..subint, x] stores the routed outflow for the $x$-th flow during the current interval.
+	fluss[1+subint..2*subint, x] stores the outflow for the subsequent interval, and so on. At the start of the routing process,
+	these values ​​are retrieved from Qges and positioned relative to the current value
+	based on their respective translation times (as defined in wqtab.delta[Q]).
+	Inflow from intermediate areas (inter-catchment areas) into routing elements is also initially imported,
+	but is subsequently overwritten by the routing results—which are derived from the superposition of the routed outflows
+	from upstream elements and the inflow from the intermediate area (hence why the initial import is necessary).
+	*/
 
-		/* wenn bei einer Zeitintervallunterteilung in 12 Teilintervalle die laengste moegliche Translationszeit etwa 10 h ist,
-	wobei diese Strecke in 5 Teilstrecken a max. 2 Stunden aufgeteilt ist,so werden fuer alle Gerinnestrecken demnach
-	5*(2*12+12)+12 = 192 Elemente reserviert. Der Platzbedarf ist relativ gering:
-	bei 100 Teilgebieten bzw. 100 Routingstrecken mit einer Teilung in jeweils 10 Strecken und
-	12 zeitintervalle bei max. 2h Fliesszeit pro Teilstrecke sind das:
-	100*10*(2*12+12) = 36000 Werte, entspricht
-	etwa 140 Kbyte, bei 200 Gebieten und max. 40 h Laufzeit werden es 144000 Elemente oder
-	562 KByte, was im Vergleich zur Gridgroesse (Thur, 7000 Punkte: etwa 58 Kbyte,
-	Schweiz, 250-m-Raster: 4 Mbyte!) doch noch relativ wenig ist.
-	Dass noch 12 Werte pro Strecke mehr reserviert werden liegt daran, dass sie das aktuelle Intervall
-	repraesentieren. Fuer jede Teilstrecke werden soviele Elemente benoetigt, wie die maximale Verschiebung
-	zuzueglich der Laenge eines Zeitintervalls in Stunden multipliziert mit der Anzahl der Teilzeitintervalle ergibt,
-	also bei max 2h Fliesszeit in einer Teilstrecke und 12 Intervallen a 5 min. in einem Stundenintervall des Modells
-	sind das 3*12 = 36 Elemente, eine gesamte Routingstrecke benoetigt dann die Anzahl der Elemente einer Teilstrecke
-	mal die Anzahl der Unterteilungen zuzueglich der Anzahl der Teilzeitintervalle, also bei einer Einteilung in
-	sieben Teilstrecken 7*36 + 12 = 264 Elemente (=1056 Byte) */
+	/* If, with a subdivision of the time interval into 12 sub-intervals, the longest possible travel time is approximately 
+	10 hours—with this path divided into 5 segments, each with a maximum duration of 2 hours—then a total of 5*(2*12+12)+12 = 192 
+	elements are reserved for all routing reaches. The storage requirement is relatively low:
+	for 100 sub-catchments or 100 routing reaches, each divided into 10 segments with 12 time intervals and a maximum flow 
+	time of 2 hours per segment, this amounts to: 
+	100*10*(2*12+12) = 36,000 values, corresponding to
+	approximately 140 KB. For 200 sub-catchments and a maximum travel time of 40 hours, this would be 144,000 elements, or
+	562 KB—which is still relatively small compared to the grid size (Thur, 7,000 points: approx. 58 KB; Switzerland, 250 m grid: 4 MB!).
+	The reason an additional 12 values ​​are reserved per reach is that they represent the current time interval. 
+	For each segment, the number of elements required is equal to the maximum displacement plus the product of the 
+	length of a time interval (in hours) and the number of sub-intervals. For example, with a maximum flow time of 2 
+	hours in a segment and 12 sub-intervals of 5 minutes each within a one-hour model time interval, this results in 3 × 12 = 36 elements. 
+	A complete routing path then requires the number of elements per segment multiplied by the number of segments, plus the 
+	number of sub-intervals; thus, for a configuration consisting of seven segments, the total is 7 × 36 + 12 = 264 elements (= 1056 bytes).
+	*/
 
 		fluss    = (double***)calloc(tracer_count+1,sizeof(double**));
 		for (z=0;z<=tracer_count;z++)
 		fluss[z] = (double**)calloc(1+zonmax+anz_ZL,sizeof(double*));
 
-		/* da die Abfluesse in 12-tel Intervalle eingeteilt werden, wird nun noch eine Matrix aus 12 Feldern pro Gebiet
-	eingerichtet, in die die Original- und die gerouteten Abfluesse  (wie frueher Qges) kopiert werden */
+		/* Since the outflows are divided into 12 intervals, a matrix consisting of 12 fields per area is set up, 
+		into which the original and the routed outflows (referred to previously as Qges) are copied. */
 		Q12ges=(double***)calloc(tracer_count+1,sizeof(double**));
 		for (z=0;z<=tracer_count;z++)
 		{
@@ -3716,8 +3647,8 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 		}
 		//    Q12ges[z] = matrix(0,p_subint,0,zonmax+anz_ZL);
 
-		// nun noch Oeffnen des Spendenfiles und Vorspulen bis zum benoetigten Datum 
-		// -> Spenden werden in einen Spendenbuffer eingelesen, um Lesezugriffe sicherer zu machen
+		// now, open the donation file and fast-forward to the required date
+		// -> specific runoff data are read into a donation buffer to make read access faster
 		SpendenBuffer=new FileBuffer(spendenfilename,0,1000000);
 		if (SpendenBuffer->GetStatus()==FB_STATE_FILENOTFOUND)
 		{
@@ -3725,7 +3656,7 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 			<<"\nRouting will be done without comparison to observed discharge data!"<<"[end-entry]";
 			spendenende=10;
 			Spende=NULL;
-			gem_Zul = 0; /* wenn keine Spendendatei angegeben werden wurde, koennen auch keine gemessenen Zulaufganglinien genutzt werden */
+			gem_Zul = 0; /* If no inflow data file has been specified, it is not possible to use measured inflow hydrographs.*/
 		} else if (SpendenBuffer->GetStatus()==FB_STATE_FILENOTGOOD) {
 			(*WSstream) <<"FATAL: error analysing or reading "<<spendenfilename
 			<<" at row "<<SpendenBuffer->GetBufpos() 
@@ -3733,12 +3664,12 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 			<<"[end-entry]";
 			throw 203;
 		}
-		else /* Nur dann, wenn auch eine Spendendatei gefunden wurde, werden die folgenden Sequenzen noetig sein */
+		else /* Only if a specific discharge file has been found will the following sequences be necessary. */
 		{
 
 			(*WSstream) << "INFO: looking for starting date in " << spendenfilename	<< "[end-entry]";
-			/* Spende wird als Feld mit dem aktuellen und den letzten und naechsten 10 Datensaetzen im Speicher gehalten
-		Beim Einlesen des naechsten Wertes werden jeweils die Zeiger verdreht */
+			/* The specific discharge is held in memory as an array containing the current record, as well as the 10 preceding and 10 succeeding records.
+			When the next value is read in, the pointers are shifted accordingly.*/
 			spendenanzahl=SpendenBuffer->GetValcnt();
 			// if there are less columns in the spendenfile than there are zones, or subcatchments to rout, that is, 
 			// the elements in Spalte having a too large value have to be set to 0 in order to avoid invalid array access later
@@ -3754,10 +3685,10 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 			Spende[i] = (double*)calloc(spendenanzahl+1,sizeof(double));
 
 			spendenende=0;
-			/* Vorspulen der Spendendatei */
+			/* Fast-forwarding the specific discharges file */
 			Ys=0;
 			int oldDs = 0;
-			SpendenBuffer->SetBufPos(-1); // auf eine Position vor Beginn setzen
+			SpendenBuffer->SetBufPos(-1); // set to a position before the start
 			while ((Ys!=jahra)||(Ms!=monata)||(Ds!=taga)||(Hs!=stundea))
 			{
 				SpendenBuffer->NextRecord();
@@ -3778,9 +3709,9 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 			}
 			(*WSstream) << "[end-entry]";
 
-			/*    satz=(char*)calloc(_stringsize_+1,sizeof(char)); satz wird schon in modelobjekt::modelobjekt belegt */
-			/* Da die Spenden als Feld je 10 Werte im Voraus und im Nachhinein gehalten werden, werden die naechsten
-		10 Saetze noch gelesen */
+			/*    satz=(char*)calloc(_stringsize_+1,sizeof(char)); 'satz' is already assigned in modelobjekt::modelobjekt */
+			/* Since the donations are stored as a field with 10 values ​​each, both in advance and afterward, 
+			the next 10 Sentences will still be read*/
 			for (int i=10;i<=20;i++)
 			{
 				for (int j=1;j<=spendenanzahl;j++)
@@ -3793,7 +3724,7 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 
 				if (Ys<1000) Ys+=1900;
 			}
-			/* fuer den Initialisierungsabfluss werden die Werte aus Spende[10] in die Elemente [0..9] kopiert */
+			/* For the initialization outflow, the values ​​from Spende[10] are copied into elements [0..9]. */
 			for (int i=0;i<10;i++)
 			{
 				for (int j=1;j<=spendenanzahl;j++)
@@ -3822,9 +3753,9 @@ MinToInvEnd(MinutesToInvEndRouting),extTimestep(externalTimeStep)
 	}
 }
 
-/* das setzen der Adressen des Abflussarrays erfolgt erst nach der
-Initialisierung der Abflussmodellklassen-Instanz, weil in verschiedenen
-Programmen auf verschiendene Weise die ABfluesse bereitgestellt werden */
+/* The addresses of the runoff array are set only after the runoff model class 
+instance has been initialized, because different programs provide 
+runoff data in different ways. */
 void abflussmodellklasse::SetQgesAdresse(double **adresse)
 {
 	int z;
@@ -3846,8 +3777,8 @@ void abflussmodellklasse::SetQgesAdresse(double **adresse)
 	{
 		Qges[z] = (double*)calloc(zonmax + 1 + anz_ZL + 1 + anz_AL + 1, sizeof(double));
 	}
-	/* Die initial-Abfluesse werden in das Array aller gerouteten Abfluesse geschrieben,
-	es wird anfangs ein stationaeres Fliessen mit dem Initialabfluss vorausgesetzt */
+	/* The initial outflows are written into the array of all routed outflows;
+	initially, steady-state flow based on the initial outflow is assumed. */
 	if (Qges_uebernommen==NULL)
 	{
 		(*WSstream) << "FATAL: No valid discharges for discharge routing!\n"
@@ -3955,7 +3886,7 @@ void abflussmodellklasse::WriteStorageFile()
 //			fprintf(storagefile, "[" _Abflussmodell_ "]\n");
 			fprintf(storagefile, "[routing_model_v2]\n");
 			fprintf(storagefile, "%.3lf (timestep in minutes)\n", InV);
-			/* hier muss nun der Inhalt aller Flussstrecken rein */
+			/* The contents of all river sections must now be entered here. */
 			for (i=1;i<=anzrout;i++)
 			{
 				routing[i]->WriteStorageFile(storagefile);
@@ -4004,8 +3935,8 @@ void abflussmodellklasse::SetRoutingFluxAdresses()
 	double **Qtemp;
 	if (do_it==0) return;
 
-	/* formales Uebernehmen der Abfluesse in das erweiterte Array Qges aus Qges_uebernommen (Qges_uebernommen darf nocht direkt
-	geroutet werden, weil im Bodenmodell Qges im naechsten Zeitschritt noch gebraucht werden kann) */
+	/* Formal transfer of the outflows from Qges_uebernommen into the extended array Qges 
+	Qges_uebernommen must not be routed directly, as Qges may still be required by the soil model in the next time step). */
 	for (z = 0; z <= tracer_count; z++)
 	{
 		for (i = 1; i <= zonmax; i++)
@@ -4126,17 +4057,17 @@ void abflussmodellklasse::SetRoutingFluxAdresses()
 		}
 	}
 
-	/* nun muessen fuer alle Routinginstanzen die Initialwerte
-	fuer wqtab[*].last_index[*] gesetzt werden (pro Teilstrecke, wo noetig) */
+	/* Now, the initial values ​​for wqtab[*].last_index[*] must be set for 
+	all routing instances (for each segment, where necessary). */
 	for (i = 1; i <= anzrout; i++)
 	{
 		routing[i]->set_initial_last_index();
 	}
-	/* Ermitteln der laengsten Translationszeit
-	jeder Routingvorschrift und Addieren dieser Zeiten.
-	Das Ergebnis gibt an, wie oft das Routing vor Beginn
-	des Modells mit konstanten Abfluessen schon ausgefuehrt
-	werden muss, um einen stabilen Anfangsabfluss zu erhalten */
+	/* Determine the longest translation time
+	for each routing specification and sum these times.
+	The result indicates how many times the routing must be performed
+	prior to the start of the model (which assumes constant outflows)
+	in order to obtain a stable initial outflow. */
 	n=0;
 	for (i=1;i<=anzrout;i++)
 	{
@@ -4148,7 +4079,7 @@ void abflussmodellklasse::SetRoutingFluxAdresses()
 		n+=max;
 	}
 
-	/* Anzahl der Initialisierungsroutingsequenzen von Stunden auf Zeitintervalle umrechnen */
+	/* Convert the number of initialization routing sequences from hours to time intervals */
 	n = (int)(ceil(n/InV*60.0));
 	if (n<1) n=1;
 
@@ -4379,7 +4310,7 @@ void abflussmodellklasse::run(long me,long se, long tg, long mt, long jr, int ac
 //		for (i=0;i<20;i++) Spende[i]=Spende[i+1];
 //		Spende[20]=zeiger;
 //
-//		/* Einlesen der n�chsten Spenden */
+//		/* Einlesen der naechsten Spenden */
 //		if (spendenende<10)
 //		{
 //			for (i=1;i<=spendenanzahl;i++)
@@ -4404,15 +4335,16 @@ void abflussmodellklasse::run(long me,long se, long tg, long mt, long jr, int ac
 //		}
 //	}
 
-	/* Uebernehmen der Abflussdaten aus dem Qges-Array aus dem Bodenmodell
-	bzw. aus der eigens (im Programm flowrout) eingelesenen Datei mit
-	Gebietsgesamtabfluessen) und das eigentliche Routing */
+	/* Incorporation of runoff data from the qges array (derived from the soil 
+	model or from a separate file containing total catchment runoff, 
+	read in by the flowrout program) and the actual routing process. */
 
-	/* eigentlich ist Qges eine Duplizierung von Qges_uebernommen,
-	aber es hat noch <ZLs> zusaetzliche Felder, die spaeter gefuellt werden.
-	Um das Programm uebersichtlich zu halten, sollen Zulaeufe genauso gereoutet werden wie
-	normale Oberlieger, dazu muss aber Qges so gross sein, dass es alle Oberlieger (Teilgebiete)
-	und Externen Zufluesse (ZLs) aufnehmen kann */
+	/* In essence, Qges is a duplication of Qges_uebernommen,
+	but it includes additional fields—<ZLs>—that are populated at a later stage.
+	To keep the program organized, inflows (ZLs) should be routed in the same way as
+	standard upstream catchment areas; for this to work, Qges must be large enough
+	to accommodate all upstream areas (sub-catchments) as well as the external inflows (ZLs).
+	*/
 	for (j = 1; j <= zonmax; j++)
 	{
 		for (z = 0; z <= tracer_count; z++)
@@ -4508,7 +4440,7 @@ there are no considerations of exceeding amounts from upstream areas that could 
 		}
 	}
 
-	/* Effizienzkriterium updaten */
+	/* Update efficiency criterion*/
 	if ((spendenende<10)&&(SpendenBuffer->GetStatus()!=FB_STATE_FILENOTFOUND))
 	{
 		time++;
@@ -4617,7 +4549,7 @@ there are no considerations of exceeding amounts from upstream areas that could 
 		}
 	}
 
-	/* Drehen der Zeiger */
+	/* Turning the POINTER */
 	if (SpendenBuffer->GetStatus()!=FB_STATE_FILENOTFOUND)
 	{
 		if (spendenende>=10) 
@@ -4627,7 +4559,7 @@ there are no considerations of exceeding amounts from upstream areas that could 
 		for (i=0;i<20;i++) Spende[i]=Spende[i+1];
 		Spende[20]=zeiger;
 
-		/* Einlesen der n�chsten Spenden */
+		/* reading the next specific discharges */
 		if (spendenende<10)
 		{
 			for (i=1;i<=spendenanzahl;i++)
@@ -4652,7 +4584,7 @@ there are no considerations of exceeding amounts from upstream areas that could 
 		}
 	}
 
-	/* Schreiben der Ausgabewerte in die Statistikdatei */
+	/* Writing the output values ​​to the statistics file */
 	Qstat->init();
 	for (j=1;j<=zonmax;j++) 
 	{ 
@@ -4670,7 +4602,7 @@ there are no considerations of exceeding amounts from upstream areas that could 
 		}
 	}
 	Qstat->calc_and_done(jahr,monat,tag,stunde,minute);
-	/* Schreiben der Konzentrationen in die Statistikdatei(en) */
+	/* Writing the concentrations to the statistics file(s) */
 	for (z=1;z<=tracer_count;z++)
 	{
 		tracer_module[z].stat->init();
@@ -4688,9 +4620,9 @@ there are no considerations of exceeding amounts from upstream areas that could 
 	}
 }
 
-/* neu anstelle des Destructors wird der Speicher extra freigegeben.
-C++ soll Standarddestructor erzeugen, da bei Borland C++ 4.5 oft beim
-Freigeben (Aufruf des Destructors) unter Win32 Fehler in CW3215.dll erzeugt wurden. */
+/* Instead of using a destructor, the memory is deallocated separately.
+The intention is for C++ to generate a default destructor, as using the 
+destructor (via an explicit call) in Borland C++ 4.5 often triggered errors in `CW3215.dll` when running under Win32. */
 void abflussmodellklasse::ClearMemory()
 {
 	int i,z,k;
@@ -4700,7 +4632,7 @@ void abflussmodellklasse::ClearMemory()
 		if (initialized) WriteStorageFile();
 		if (storagefilename) { free(storagefilename); storagefilename = NULL; }
 		substance_transport_delete();
-		/* Schreiben der R-square in Ergebnisdatei an die letzte Stelle */
+		/* Write the R-square to the end of the results file */
 		if (initialized)
 		{
 			if (SpendenBuffer->GetStatus()!=FB_STATE_FILENOTFOUND)
@@ -5030,7 +4962,7 @@ void abflussmodellklasse::initialize_lakes(std::string instanzname)
 	{
 		tstr = new char[_stringsize_];
 		strcpy(tstr,instanzname.c_str());
-		/* suchen des richtigen Abschnittes in der Steuerdatei anhand des Namens der Meteogroesse */
+		/* locating the correct section in the control file based on the name of the meteorological variable */
 		findeabschnitt(tstr);
 		fscanfln(steuerdatei,"%d",&lake_active,"flow control parameter for ",tstr);
 		// switch off lake model when in Spinup-mode
@@ -5104,7 +5036,7 @@ void abflussmodellklasse::routingmode_initialize()
 			<< "\nseparate routing with -mode:routing can only be done with valid input data as result of a former model run (total runoff for each subbasin)!" << "[end-entry]";
 		throw 1400;
 	}
-	else /* Nur dann, wenn auch eine Spendendatei gefunden wurde, werden die folgenden Sequenzen noetig sein */
+	else /* Only if a specific discharges file has also been found will the following sequences be necessary. */
 	{
 
 		(*WSstream) << "INFO: looking for starting date in " << qgesfileRMname << "[end-entry]";
@@ -5203,10 +5135,10 @@ bool abflussmodellklasse::routingmode_isend()
 
 void abflussmodellklasse::getdatetime(long *me, long *se, long *tg, long *mt, long *jr)
 {
-	/* Die uebergebenen Parameter werden mit dem aktuell in der
-	Instanz gueltigen Zeit (jahr,Monat,tag und stunde) geladen.
-	So koennen andere Teilmodelle mit den fuer die Interpolation gueltigen Zeiten
-	versorgt werden */
+	/* The passed parameters are populated with the time (year, month, day, and hour) 
+	currently valid within the instance.
+	This allows other sub-models to be provided 
+	with the times applicable for interpolation.*/
 	int ime, ise, itg, imt, ijr;
 	QgesBufferRM->GetActdate(ijr, imt, itg, ise, ime);
 	*me = ime;
@@ -5371,7 +5303,7 @@ void SP_class::ReadReservoirRule(FILE *steuerdatei)
 	sprintf(tstr, "[abstraction_rule_reservoir_%d]", SP_code);
 	findeabschnitt(steuerdatei, tstr);
 	if (!feof(steuerdatei)) tstr = fgets(tstr, _stringsize_, steuerdatei);
-	// Anzahl der Eintraege der Abgaberegel
+	// Number of entries for the submission rule
 	sscanf(tstr, "%d", &(tabmax));
 	if (tabmax <= 0)
 	{
@@ -5669,8 +5601,8 @@ void SP_class::ReadReservoirRule(FILE *steuerdatei)
 	if (tstr) { free(tstr); tstr = NULL; }
 }
 
-// 1. Wochentag direkt mathematisch berechnen (Sakamoto's Algorithmus)
-// Liefert: 0 = Sonntag, 1 = Montag, ..., 6 = Samstag
+// 1. Calculate the day of the week directly using mathematics (Sakamoto's algorithm)
+// Returns: 0 = Sunday, 1 = Monday, ..., 6 = Saturday
 int SP_class::get_weekday(int y, int m, int d) {
 	static int t[] = { 0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4 };
 	if (m < 3) y -= 1;
@@ -5908,7 +5840,7 @@ double SP_class::GetActualOutflow(double ***fluss,AL_class *Abstraction,int ALs,
 			{
 				Vnew += Qin * dTmin;
 			}
-			// Ermitteln der aktuellen Speicherabgabe 
+			// Determining the current storage output 
 			if (!bUseExternalAbstraction)
 			{
 				if (bReverseLookUp == false) // old, default version with a table that has volumes as index values and fluxes as table values
@@ -6929,8 +6861,8 @@ void SP_class::CalcWaterBalance(double InV,double irr,double abstraction_summ3,d
 		DVm3 -= ABSTRm3;
 	}
 
-	// aktuelle Abgabe aus dem Speicher: ist Speicher voll? dann maximale Abgabe laut Regel (HW-Entlastungsleistung)
-	// Wenn Zufluss < maximale Abgabe: maximale Abgabe, sonst Zufluss (wird ja nicht mehr gespeichert)
+	// Current output from the storage system: is the storage full? If so, then maximum output according to the rule (HW discharge capacity).
+	// If inflow < maximum discharge: maximum discharge; otherwise, inflow (since no more is being stored)
 	year=p_year;
 	month=p_month;
 	day=p_day;
@@ -6954,7 +6886,7 @@ void SP_class::CalcWaterBalance(double InV,double irr,double abstraction_summ3,d
 		{
 			Vakt[z]=mixing(Vakt[z],Qges[z][zarray[TG]],v1,v2);
 		}
-		// aktueller Speicherinhalt: addieren des Zuflusses
+		// current storage content: adding the inflow
 		//		Vakt[0] += v2; -> do not add here, because Abakt will be calculated with a sub time step and still relies upon the old volume
 	}
 	
@@ -6973,8 +6905,8 @@ void SP_class::CalcWaterBalance(double InV,double irr,double abstraction_summ3,d
 		}
 	}
 
-	// bei falsch aufgestellten Abgaberegeln soll nun verhindert werden, dass mehr aus dem Speicher
-	// abgegeben werden kann, als drin ist, indem die ABgabemenge auf den Speicherinhalt begrenzt wird
+	// In cases of incorrectly established abstraction rules, it should now be prevented that more water is withdrawn from storage.
+	// as there is available, This is done by limiting the abstraction amount
 	// now adding inflow to original volume, since this is now possible and required (GetActualOutflow only changed the volume internally and thus temporarily)
 	Vakt[0] += v2;
 	if ((Abakt*InV*60.0)>Vakt[0])
@@ -7246,8 +7178,8 @@ void SP_class::SetSpeicherParams(FILE *steuerdatei,int p_SPnr,std::stringstream 
 }
 
 
-/* ~~~~~~~~~~~~~~~~~~~~ Ende Speicher/Reservoirs/Lakes ~~~~~~~~~~~~~~~~~ */
-/* ~~~~~~~~~~~~~~~~~~~~ Ableitungen/Abstractions ~~~~~~~~~~~~~~~~~ */
+/* ~~~~~~~~~~~~~~~~~~~~ end reservoirs lakes ~~~~~~~~~~~~~~~~~ */
+/* ~~~~~~~~~~~~~~~~~~~~ begin abstractions ~~~~~~~~~~~~~~~~~ */
 
 AL_class::AL_class():
 tabmax(0),AL_buffer(0),AL_bufmax(0),AL_bufcnt(0),AL_valcnt(0),
@@ -7634,8 +7566,8 @@ void AL_class::SetAbstractionMode(FILE *steuerdatei,int p_ALnr,std::stringstream
 	// the old style abstraction only allowed threshold, fraction and max capacity parameters, the new style allows a table only or a filename
 	if ((AL_art==4)||(AL_art==3))
 	{
-		// 4: Werte in File schreiben 
-		// Art der Ableitung als sub-modus: constant oder Schwelle mit Anteil
+		// 4: Write values ​​to a file
+		// Type of derivation as a sub-mode: constant or threshold with a proportional component
 		// reading ebstraction threshold, percentage of abstraction relative to the flow exceeding the threshold, 
 		//   the capacity of the abstaction channel and the units in which the numbers are given 
 		mystream >> AL_schwelle >> AL_anteil >> AL_max >> AL_einheit;
@@ -7743,7 +7675,7 @@ void AL_class::ReadAbstractionRule(FILE *steuerdatei)
 		sprintf(tstr,"[abstraction_rule_abstraction_%d]",AL_code);
 		findeabschnitt(steuerdatei,tstr);
 		if (!feof(steuerdatei)) tstr=fgets(tstr,_stringsize_,steuerdatei);
-		// Anzahl der Eintraege der Abgaberegel 
+		// Number of entries for the abstraction rule
 		sscanf(tstr,"%d",&(tabmax));
 		// analysing the number of julian days
 		std::string s(tstr);
@@ -8025,7 +7957,7 @@ double AL_class::GetActualAbstraction(double **Qges,double Qact,int p_year,int p
 
 	double flowmmh=0;
 	double flowm3s=0;
-	// Ermitteln der aktuellen SpeicherARTabValue 
+	// Determining the current SpeicherARTabValue
 	if (bReverseLookUp == false) // old, default version with a table that has volumes as index values and fluxes as table values
 	{
 		if (Qact > ARTabIndex[tabmax])
@@ -8093,8 +8025,8 @@ double AL_class::GetActualAbstraction(double **Qges,double Qact,int p_year,int p
 	return flowmmh;
 }
 
-// 1. Wochentag direkt mathematisch berechnen (Sakamoto's Algorithmus)
-// Liefert: 0 = Sonntag, 1 = Montag, ..., 6 = Samstag
+// 1. Calculate the day of the week directly using mathematics (Sakamoto's algorithm)
+// Returns: 0 = Sunday, 1 = Monday, ..., 6 = Saturday
 int AL_class::get_weekday(int y, int m, int d) {
 	static int t[] = { 0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4 };
 	if (m < 3) y -= 1;
@@ -8225,7 +8157,7 @@ double AL_class::GetActualAbstractionFromReservoir(double ***fluss,double Vnew,i
 	double flowm3s=0;
 	if (bApplyRule==true)
 	{
-		// Ermitteln der aktuellen Speicherabgabe 
+		// Determining the current storage output
 		if (bReverseLookUp == false) // old, default version with a table that has volumes as index values and fluxes as table values
 		{
 			if (Vnew > ARTabIndex[tabmax])
